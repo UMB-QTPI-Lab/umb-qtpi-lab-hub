@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QTPI Lab Hub</title>
+<meta name="theme-color" content="#0a0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="QTPI Lab">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, precise, Apple-native: FocusOS carried into the lab
+   IDEA: the lab's instrument rack: every device has a tag, a state light and a logbook
+   PICTURE: status rings on Today; equipment cards with status lights
+   COLOUR and TYPE: FocusOS themes (Obsidian + Electric White default); system/Inter text, rounded numerals
+   LAYOUT: macOS-style sidebar + content, drawers for detail, stacks on phones */
+:root{color-scheme:dark;--bg:#0a0d12;--s1:#1c1f26;--s2:#262930;--ink:#f0f2f7;--ink2:#a8b3c4;--ink3:#7a8596;--line:rgb(255 255 255/.08);--acc:#dbe6fa;--accm:rgb(219 230 250/.2);--onacc:#0b0d12;--shadow:0 8px 24px rgb(0 0 0/.28);--r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:20px;--pad:16px}
+:root[data-density=compact]{--pad:11px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc)}
+.num{font-family:ui-rounded,"SF Pro Rounded",Nunito,-apple-system,sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+/* sidebar */
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px;padding:18px 12px;background:var(--s1);border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px}
+.mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 45%,var(--bg)));display:grid;place-items:center;color:var(--onacc);flex:none}
+.brand b{display:block;font-size:15px;line-height:1.1}.brand small{color:var(--ink3);font-size:12px}
+.search{position:relative}.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--ink3)}
+.search input{width:100%;height:36px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--s2);padding:0 10px 0 32px;font-size:16px;outline:none}
+.search input:focus{border-color:var(--acc)}
+nav.main{display:flex;flex-direction:column;gap:2px}
+.ni{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:var(--r-sm);border:0;background:none;color:var(--ink2);cursor:pointer;text-align:left;width:100%;font-weight:500}
+.ni:hover{background:var(--s2);color:var(--ink)}
+.ni.on{background:var(--accm);color:var(--ink)}
+.ni.on svg{color:var(--acc)}
+.ni.mob{display:none}
+.ni .ct{margin-left:auto;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.side .foot{margin-top:auto;display:flex;flex-direction:column;gap:2px}
+.who{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:var(--ink3)}
+.av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 50%,var(--s2)));color:var(--onacc);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+/* main */
+main{padding:clamp(18px,3vw,36px) clamp(16px,3.4vw,44px) 60px;max-width:1240px;width:100%}
+.ph{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.ph h1{margin:0;font-size:clamp(26px,3.2vw,34px);line-height:1.08;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+.ph p{margin:4px 0 0;color:var(--ink2)}
+.ph .grow{flex:1 1 260px}
+.btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--s2);cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+.btn.pri{background:var(--acc);color:var(--onacc);border-color:transparent}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.ghost{background:none}
+.btn.danger{color:#f0603f}
+.btn.sm{height:32px;padding:0 10px;font-size:13px;border-radius:var(--r-sm)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.chip{height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--s1);cursor:pointer;font-size:13px;font-weight:500;color:var(--ink2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip.on{background:var(--accm);color:var(--ink);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.chip .n{color:var(--ink3);font-variant-numeric:tabular-nums}
+.sel{height:32px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--s1);padding:0 8px;font-size:13px}
+.seg{display:inline-flex;background:var(--s1);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px}
+.seg button{border:0;background:none;height:28px;padding:0 10px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--ink2)}
+.seg button.on{background:var(--s2);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.2)}
+.card{background:color-mix(in srgb,var(--s1) 94%,transparent);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--shadow);padding:calc(var(--pad) + 4px)}
+.card h2{margin:0 0 12px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card h2 .more{margin-left:auto;font-size:13px;font-weight:500;color:var(--ink3);background:none;border:0;cursor:pointer}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.two{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* today */
+.hero{position:relative;overflow:hidden;border-radius:var(--r-xl);border:1px solid var(--line);padding:clamp(22px,3vw,34px);margin-bottom:14px;background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 60%),var(--s1)}
+.hero h1{margin:0;font-size:clamp(28px,3.6vw,40px);line-height:1.05;letter-spacing:-.02em}
+.hero p{margin:6px 0 0;color:var(--ink2)}
+.hero .rack{position:absolute;right:clamp(14px,3vw,34px);top:50%;transform:translateY(-50%);display:flex;gap:6px;opacity:.9}
+.hero .rack i{width:10px;height:10px;border-radius:50%;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line)}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.rc{display:flex;align-items:center;gap:16px}
+.ring{width:84px;height:84px;flex:none}
+.ring .rt{fill:none;stroke:var(--s2);stroke-width:9}
+.ring .rv{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+.rc .big{font-size:30px;line-height:1}
+.rc .lab{font-weight:600;margin-top:4px}.rc .sub{color:var(--ink3);font-size:13px}
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
+.row:first-child{border-top:0}
+.row:hover{background:var(--s2)}
+.row .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{color:var(--ink3);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{margin-left:auto;color:var(--ink3);font-size:13px;white-space:nowrap;flex:none}
+.row .tx{flex:1 1 auto}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;background:color-mix(in srgb,currentColor 14%,transparent)}
+.pill .dot{box-shadow:none;width:7px;height:7px;background:currentColor}
+.tag{font-variant-numeric:tabular-nums;font-weight:600;font-size:12px;color:var(--ink2);letter-spacing:.02em}
+/* equipment cards */
+.eq{cursor:pointer;display:flex;flex-direction:column;gap:10px;text-align:left;font:inherit;color:inherit;transition:transform .15s,border-color .15s}
+.eq:hover{border-color:color-mix(in srgb,var(--acc) 40%,var(--line));transform:translateY(-1px)}
+.eq .top{display:flex;align-items:center;gap:8px}
+.eq .top .pill{margin-left:auto}
+.eq h3{margin:0;font-size:16px;line-height:1.25}
+.eq .meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--ink3);font-size:13px}
+.ico{width:34px;height:34px;border-radius:10px;background:var(--accm);color:var(--acc);display:grid;place-items:center;flex:none}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--ink3);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--s2)}
+.tcard{padding:6px 8px}
+/* notebook */
+.month{margin:22px 0 8px;font-size:13px;font-weight:600;color:var(--ink3)}
+.month:first-child{margin-top:0}
+.ent{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;cursor:pointer;margin-bottom:10px;text-align:left;width:100%;font:inherit;color:inherit}
+.ent .d{text-align:center;line-height:1}.ent .d .num{font-size:26px;display:block}.ent .d small{font-size:11px;color:var(--ink3);font-weight:600}
+.ent h3{margin:0 0 3px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.mini{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--s2);color:var(--ink2);white-space:nowrap}
+.lock{color:var(--ink3);display:flex;align-items:center;gap:5px;font-size:12px}
+/* empty */
+.empty{text-align:center;padding:clamp(30px,6vw,64px) 20px;border:1px dashed color-mix(in srgb,var(--ink3) 45%,transparent);border-radius:var(--r-xl);color:var(--ink2)}
+.empty .ico{margin:0 auto 12px;width:52px;height:52px;border-radius:16px}
+.empty h3{margin:0 0 4px;color:var(--ink);font-size:17px}
+.empty p{margin:0 auto 16px;max-width:46ch;font-size:14px}
+.muted{color:var(--ink3);font-size:13px}
+/* drawer + modal */
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.42);backdrop-filter:blur(2px);z-index:20;display:none}
+.scrim.show{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--bg);border-left:1px solid var(--line);z-index:21;transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column}
+.drawer.show{transform:none}
+.dh{display:flex;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line);background:var(--s1)}
+.dh h2{margin:2px 0 0;font-size:21px;line-height:1.2}
+.dh .x{margin-left:auto}
+.db{overflow:auto;padding:18px 20px 40px;display:flex;flex-direction:column;gap:14px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.kv div small{display:block;font-size:12px;color:var(--ink3);font-weight:600}
+.kv div span{overflow-wrap:anywhere}
+.sec h4{margin:0 0 6px;font-size:13px;color:var(--ink3);font-weight:600}
+.sec p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tl{display:flex;flex-direction:column;gap:0}
+.tli{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;padding-bottom:12px;position:relative}
+.tli:before{content:"";position:absolute;left:6px;top:14px;bottom:0;width:1px;background:var(--line)}
+.tli:last-child:before{display:none}
+.tli .dot{margin-top:6px;background:var(--acc);color:var(--acc)}
+.tli b{font-size:13px}.tli p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-48%);width:min(680px,calc(100vw - 24px));max-height:calc(100vh - 40px);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-xl);z-index:31;display:none;flex-direction:column;box-shadow:0 30px 80px rgb(0 0 0/.45);opacity:0;transition:opacity .18s,transform .18s}
+.modal.show{display:flex;opacity:1;transform:translate(-50%,-50%)}
+.mscrim{z-index:30}
+.mh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.mh h2{margin:0;font-size:18px}
+.mb{overflow:auto;padding:18px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mf{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.mf .err{margin-right:auto;color:#f0603f;font-size:13px}
+.f{display:flex;flex-direction:column;gap:5px}
+.f.full{grid-column:1/-1}
+.f label{font-size:13px;font-weight:600;color:var(--ink2)}
+.f label i{color:#f0603f;font-style:normal}
+.f .h{font-size:12px;color:var(--ink3)}
+.f input,.f select,.f textarea{width:100%;min-height:40px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--s1);padding:8px 10px;font-size:16px;outline:none}
+.f textarea{min-height:84px;resize:vertical;line-height:1.45}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--acc)}
+.pick{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--s1);padding:8px}
+.pick input{min-height:32px;margin-bottom:8px;font-size:14px}
+.pick .chips{max-height:120px;overflow:auto}
+.pick .chip{height:28px}
+.banner{display:none;margin-bottom:14px;padding:10px 14px;border-radius:var(--r-md);background:color-mix(in srgb,#f5a524 16%,transparent);color:var(--ink);font-size:14px}
+.banner.show{display:block}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.sw{border:1px solid var(--line);border-radius:var(--r-md);padding:8px;cursor:pointer;background:var(--s1);text-align:left;font-size:13px;font-weight:600}
+.sw.on{outline:2px solid var(--acc);outline-offset:1px}
+.sw .pv{height:42px;border-radius:8px;margin-bottom:6px;display:flex;align-items:flex-end;padding:6px;gap:4px}
+.sw .pv i{display:block;height:8px;border-radius:4px}
+.acs{display:flex;flex-wrap:wrap;gap:8px}
+.ac{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 1px rgb(255 255 255/.15)}
+.ac.on{border-color:var(--ink)}
+.ac.th{display:grid;place-items:center;background:var(--s2);font-size:11px;font-weight:700;width:auto;padding:0 10px;border-radius:99px;color:var(--ink2)}
+.crow{display:grid;grid-template-columns:90px minmax(0,1fr) 36px;gap:8px;margin-bottom:8px}
+.crow input{min-height:36px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--s1);padding:6px 10px;font-size:15px}
+.iconbtn{width:36px;height:36px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--s1);cursor:pointer;display:grid;place-items:center;color:var(--ink3)}
+.iconbtn:hover{color:#f0603f}
+.sp{display:flex;flex-direction:column;gap:14px}
+/* files */
+.drop{border:1.5px dashed color-mix(in srgb,var(--ink3) 50%,transparent);border-radius:var(--r-md);padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--s1);transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--acc);background:var(--accm)}
+.drop .hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--ink3)}
+.drop .hint label.btn{color:var(--ink);font-size:13px}
+.fl{display:flex;flex-direction:column;gap:6px}
+.fl:empty{display:none}
+.fi{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--r-sm);background:var(--s2);font-size:14px}
+.fi .nm{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fi .sz{color:var(--ink3);font-size:12px;white-space:nowrap;flex:none}
+.badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;background:var(--accm);color:var(--ink);flex:none;letter-spacing:.03em}
+.fi .x{width:28px;height:28px;border:0;background:none;color:var(--ink3);cursor:pointer;border-radius:6px;display:grid;place-items:center;flex:none}
+.fi .x:hover{color:#f0603f}
+.fmsg{font-size:13px;color:#f0a35b;white-space:pre-line}
+.fmsg.ok{color:var(--ink3)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fsearch{height:32px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--s1);padding:0 10px;font-size:16px;width:min(260px,100%)}
+/* auth */
+.auth{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:radial-gradient(90% 70% at 85% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 60%),var(--bg)}
+.auth[hidden]{display:none}
+.acard{width:min(420px,100%);background:var(--s1);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--shadow);padding:28px;display:flex;flex-direction:column;gap:16px}
+.acard h1{margin:6px 0 0;font-size:26px;letter-spacing:-.02em}
+.acard form{display:flex;flex-direction:column;gap:12px}
+.acard .btn.pri{height:44px;justify-content:center}
+.acard .mark{width:46px;height:46px;border-radius:14px}
+.links{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.links button{background:none;border:0;color:var(--ink2);cursor:pointer;font-size:13px;padding:6px 0}
+.links button:hover{color:var(--ink)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.prow:first-of-type{border-top:0}
+.prow .em{color:var(--ink3);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:980px){.rings{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+@media(max-width:760px){
+ .app{grid-template-columns:1fr}
+ .side{position:sticky;top:0;z-index:10;height:auto;flex-direction:column;gap:10px;padding:12px;border-right:0;border-bottom:1px solid var(--line)}
+ nav.main{flex-direction:row;overflow-x:auto;scrollbar-width:none}
+ .ni{width:auto;flex:none}.ni .ct{display:none}.ni.mob{display:flex}
+ .side .foot{display:none}
+ .hero .rack{display:none}
+ .mb{grid-template-columns:1fr}
+ .kv{grid-template-columns:1fr}
+ table.stack thead{display:none}table.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}table.stack td{border:0;padding:3px 0 3px 8em;position:relative}table.stack td::before{content:attr(data-l);position:absolute;left:0;width:7.5em;color:var(--ink3);font-size:12px}table.stack td:empty{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="auth" id="auth" hidden>
+ <div class="acard">
+  <div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2.6" opacity=".65"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6"/></svg></div>
+  <div><h1 id="aTitle">QTPI Lab Hub</h1><p class="muted" id="aSub" style="margin:4px 0 0">Sign in with your lab email.</p></div>
+  <form id="authForm" novalidate>
+   <div class="f" id="aNameRow" hidden><label for="aName">Your name</label><input id="aName" autocomplete="name" placeholder="First and last name"></div>
+   <div class="f" id="aEmailRow"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" placeholder="you@umb.edu"></div>
+   <div class="f" id="aPassRow"><label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>
+   <div class="fmsg" id="aMsg" role="status"></div>
+   <button class="btn pri" type="submit" id="aBtn">Sign in</button>
+  </form>
+  <div class="links"><button type="button" data-act="authMode" data-v="signup" id="aSwap">First time here? Create your account</button><button type="button" data-act="authMode" data-v="forgot" id="aForgot">Forgot password?</button></div>
+ </div>
+</div>
+<div class="app">
+ <aside class="side">
+  <div class="brand"><div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2.6" opacity=".65"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6"/></svg></div><div><b>QTPI Lab Hub</b><small>Quantum Technology Precision &amp; Instrumental Lab</small></div></div>
+  <div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search the lab  /" aria-label="Search the lab" autocomplete="off"></div>
+  <nav class="main" id="nav"></nav>
+  <div class="foot" id="foot"></div>
+ </aside>
+ <main id="main"><div class="banner" id="banner"></div><div id="view"><p class="muted">Loading the lab…</p></div></main>
+</div>
+<div class="scrim" id="dscrim" data-act="closeDrawer"></div>
+<aside class="drawer" id="drawer" aria-label="Details"></aside>
+<div class="scrim mscrim" id="mscrim" data-act="closeModal"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script>
+{
+/* ---------- helpers ---------- */
+let sb=null;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('qtpi.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qtpi.'+k,JSON.stringify(v))}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pd=s=>{if(!s||!/^\d{4}-\d{2}-\d{2}/.test(s))return null;const[y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const fmtD=s=>{const d=pd(s);return d?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—'};
+const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';if(s<86400*7)return Math.floor(s/86400)+'d ago';return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const daysTo=s=>{const d=pd(s);if(!d)return null;const n=new Date();n.setHours(0,0,0,0);return Math.round((d-n)/864e5)};
+const I=p=>`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={
+ today:I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+ equipment:I('<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+ notebook:I('<path d="M5 4a2 2 0 0 1 2-2h11v18H7a2 2 0 0 0-2 2z"/><path d="M5 20V4M9 7h6M9 11h6"/>'),
+ projects:I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+ data:I('<path d="M4 19V5M4 19h16"/><path d="m7 15 4-5 3 3 5-7"/>'),
+ references:I('<path d="M4 5a2 2 0 0 1 2-2h8l6 6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'),
+ settings:I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+ plus:I('<path d="M12 5v14M5 12h14"/>'),x:I('<path d="M18 6 6 18M6 6l12 12"/>'),
+ lock:I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+ edit:I('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+ file:I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>'),
+ grid:I('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
+ rows:I('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+ laser:I('<path d="M3 12h7"/><rect x="10" y="8" width="8" height="8" rx="1.5"/><path d="M18 12h3"/>'),
+ files:I('<path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2L9.8 17a1.8 1.8 0 0 1-2.6-2.6L15 6.6"/>'),
+ down:I('<path d="M12 4v12M6 12l6 6 6-6M4 21h16"/>')
+};
+/* ---------- FocusOS themes (from DesignSystem.swift) ---------- */
+const T={
+ studio:{n:'Studio',bg:[[.98,.985,.995],[.06,.07,.10]],s1:[[1,1,1],[.10,.11,.15]],s2:[[.95,.965,.985],[.13,.15,.18]],acc:'blue'},
+ titanium:{n:'Titanium',bg:[[.95,.965,.98],[.10,.12,.15]],s1:[[.97,.98,.99],[.14,.17,.20]],s2:[[.92,.94,.965],[.17,.19,.23]],acc:'titaniumBlue'},
+ obsidian:{n:'Obsidian',bg:[[.93,.94,.96],[.04,.05,.07]],s1:[[.96,.97,.98],[.11,.12,.15]],s2:[[.91,.93,.95],[.15,.16,.19]],acc:'electricWhite'},
+ porcelain:{n:'Porcelain',bg:[[.99,.975,.96],[.12,.11,.12]],s1:[[1,.99,.985],[.18,.17,.18]],s2:[[.97,.95,.93],[.22,.20,.20]],acc:'roseQuartz'},
+ graphite:{n:'Graphite',bg:[[.96,.965,.97],[.08,.09,.11]],s1:[[.975,.98,.985],[.13,.14,.17]],s2:[[.93,.94,.95],[.16,.17,.20]],acc:'royalGraphite'},
+ champagne:{n:'Champagne',bg:[[.985,.965,.94],[.14,.12,.10]],s1:[[1,.985,.965],[.20,.17,.14]],s2:[[.96,.94,.90],[.24,.20,.16]],acc:'amberGold'},
+ sterling:{n:'Sterling',bg:[[.965,.975,.99],[.09,.10,.13]],s1:[[.985,.99,1],[.13,.15,.18]],s2:[[.93,.95,.975],[.16,.18,.22]],acc:'moonstone'},
+ merlot:{n:'Merlot',bg:[[.99,.955,.955],[.11,.07,.09]],s1:[[1,.975,.975],[.16,.11,.13]],s2:[[.965,.92,.93],[.20,.14,.16]],acc:'merlotPlum'},
+ evergreen:{n:'Evergreen',bg:[[.955,.975,.965],[.07,.10,.09]],s1:[[.98,.995,.985],[.11,.15,.14]],s2:[[.92,.95,.94],[.15,.19,.18]],acc:'emeraldMist'}
+};
+const A={blue:['Blue',[.21,.48,.96]],purple:['Purple',[.52,.35,.92]],green:['Green',[.16,.69,.43]],orange:['Orange',[.93,.52,.20]],red:['Red',[.89,.29,.27]],pink:['Pink',[.92,.36,.67]],teal:['Teal',[.12,.66,.69]],indigo:['Indigo',[.38,.42,.92]],titaniumBlue:['Titanium Blue',[.46,.64,.82]],amberGold:['Amber Gold',[.79,.62,.31]],copper:['Copper',[.76,.45,.30]],iceSilver:['Ice Silver',[.70,.76,.84]],sageMetal:['Sage Metal',[.49,.62,.58]],electricWhite:['Electric White',[.86,.90,.98]],royalGraphite:['Royal Graphite',[.39,.44,.53]],roseQuartz:['Rose Quartz',[.84,.67,.71]],moonstone:['Moonstone',[.66,.74,.84]],merlotPlum:['Merlot Plum',[.52,.24,.34]],emeraldMist:['Emerald Mist',[.31,.59,.48]],blackGold:['Black Gold',[.74,.61,.29]]};
+const rgb=(c,a)=>`rgb(${c.map(x=>Math.round(x*255)).join(' ')}${a!=null?' / '+a:''})`;
+const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+let prefs=Object.assign({theme:'obsidian',accent:'theme',mode:'dark',density:'comfortable',eqLayout:'grid'},LS.get('prefs',{}));
+const savePrefs=()=>LS.set('prefs',prefs);
+function isDark(){if(prefs.mode==='dark')return true;if(prefs.mode==='light')return false;const dt=document.documentElement.dataset.theme;if(dt)return dt==='dark';return matchMedia('(prefers-color-scheme: dark)').matches}
+function applyTheme(){
+ const th=T[prefs.theme]||T.obsidian,d=isDark()?1:0;
+ let ac=(A[prefs.accent==='theme'?th.acc:prefs.accent]||A.blue)[1];
+ if(!d&&lum(ac)>.62)ac=ac.map(x=>x*.5);
+ const r=document.documentElement.style,set=(k,v)=>r.setProperty(k,v);
+ set('--bg',rgb(th.bg[d]));set('--s1',rgb(th.s1[d]));set('--s2',rgb(th.s2[d]));
+ set('--ink',rgb(d?[.94,.95,.97]:[.08,.09,.12]));set('--ink2',rgb(d?[.66,.70,.77]:[.41,.45,.53]));set('--ink3',rgb(d?[.48,.52,.59]:[.58,.61,.68]));
+ set('--line',d?'rgb(255 255 255 / .08)':'rgb(0 0 0 / .07)');
+ set('--acc',rgb(ac));set('--accm',rgb(ac,d?.2:.12));set('--onacc',lum(ac)>.6?'#0b0d12':'#ffffff');
+ set('--shadow',d?'0 8px 24px rgb(0 0 0 / .28)':'0 6px 18px rgb(0 0 0 / .06)');
+ r.colorScheme=d?'dark':'light';document.documentElement.dataset.density=prefs.density;
+}
+applyTheme();
+new MutationObserver(()=>{if(prefs.mode==='system')applyTheme()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(prefs.mode==='system')applyTheme()});
+
+/* ---------- lab structure ---------- */
+const DEFAULT_CFG={prefix:'QTPI',categories:[
+ {code:'LAS',name:'Lasers'},{code:'OPT',name:'Optics & optomechanics'},{code:'ELE',name:'Electronics & drivers'},{code:'RF',name:'RF & microwave'},
+ {code:'VAC',name:'Vacuum'},{code:'MAG',name:'Magnetics & coils'},{code:'DET',name:'Detectors & cameras'},{code:'MEA',name:'Test & measurement'},
+ {code:'CMP',name:'Computers & DAQ'},{code:'THM',name:'Thermal control'},{code:'FAB',name:'Fabrication & 3D printing'},{code:'GEN',name:'General'}],
+ locations:['Optical table','Electronics bench','Vacuum station','Storage cabinet']};
+const STATUS={working:{l:'Working',c:'#34c77b'},attention:{l:'Needs attention',c:'#f5a524'},repair:{l:'In repair',c:'#f0603f'},loan:{l:'On loan',c:'#5b9cf5'},retired:{l:'Retired',c:'#8a90a0'}};
+const PSTATUS={planning:{l:'Planning',c:'#a78bfa'},active:{l:'Active',c:'#34c77b'},paused:{l:'Paused',c:'#f5a524'},complete:{l:'Complete',c:'#8a90a0'}};
+const LOGT={note:'Note',maintenance:'Maintenance',calibration:'Calibration',issue:'Issue',repair:'Repair',moved:'Moved'};
+const KINDS=['Manual','Datasheet','Paper','Guide / SOP','Drawing / CAD','Other'];
+const FORMATS=['CSV','Excel','MATLAB','Python / NumPy','Image','Scope capture','Other'];
+const cfg=()=>S.cfg||DEFAULT_CFG;
+const catName=c=>(cfg().categories.find(x=>x.code===c)||{}).name||c||'Uncategorised';
+
+/* ---------- state ---------- */
+const COLLS=['equipment','logs','projects','entries','datasets','refs'];
+const S={equipment:[],logs:[],projects:[],entries:[],datasets:[],refs:[],cfg:null,view:'today',q:'',drawer:null,
+ eqCat:'all',eqStatus:'all',nbProject:'all',dsProject:'all',db:null,assets:null,me:null,role:null,members:[],invites:[],canWrite:false,isAdmin:false,live:false};
+const byId=(c,id)=>S[c].find(x=>x.id===id);
+const VIEWS=[['today','Today'],['equipment','Equipment'],['notebook','Notebook'],['projects','Projects'],['data','Data'],['references','References'],['files','Files']];
+const VALID=['today','equipment','notebook','projects','data','references','files','settings'];
+
+/* ---------- people ---------- */
+const names={},want=new Set();let pend=false;
+function nm(id){if(!id)return'—';if(names[id])return names[id];return id===S.me?'You':'Former member'}
+function fetchNames(){}
+const initials=n=>(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+let peopleCache=null;
+async function people(){return S.members.map(m=>({id:m.user_id,name:m.name||m.email}))}
+
+/* ---------- small renderers ---------- */
+const pill=(st,map=STATUS)=>{const s=map[st]||{l:st||'—',c:'#8a90a0'};return`<span class="pill" style="color:${s.c}"><span class="dot"></span>${esc(s.l)}</span>`};
+const ring=(f,c)=>{const r=34,C=2*Math.PI*r,v=Math.max(0,Math.min(1,f||0));return`<svg viewBox="0 0 84 84" class="ring" aria-hidden="true"><circle cx="42" cy="42" r="${r}" class="rt"/><circle cx="42" cy="42" r="${r}" class="rv" style="stroke:${c}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-v)).toFixed(1)}" transform="rotate(-90 42 42)"/></svg>`};
+const empty=(icon,title,text,act)=>`<div class="empty"><div class="ico">${IC[icon]}</div><h3>${esc(title)}</h3><p>${esc(text)}</p>${act&&S.canWrite?act:''}</div>`;
+const newBtn=(coll,label,preset)=>S.canWrite?`<button class="btn pri" data-act="new" data-c="${coll}"${preset?` data-preset="${esc(JSON.stringify(preset))}"`:''}>${IC.plus}${esc(label)}</button>`:'';
+const ACCEPT={pdf:'PDF',png:'Image',jpg:'Image',jpeg:'Image',gif:'Image',webp:'Image',svg:'Image',heic:'Image',tif:'Image',tiff:'Image',bmp:'Image',mp4:'Video',mov:'Video',webm:'Video',csv:'Data',tsv:'Data',json:'Data',mat:'Data',h5:'Data',hdf5:'Data',npy:'Data',npz:'Data',xlsx:'Spreadsheet',xls:'Spreadsheet',xlsm:'Spreadsheet',numbers:'Spreadsheet',txt:'Text',md:'Text',log:'Text',docx:'Document',doc:'Document',tex:'Document',pptx:'Document',m:'Code',py:'Code',ipynb:'Code',ino:'Code',c:'Code',cpp:'Code',h:'Code',js:'Code',stl:'CAD',step:'CAD',stp:'CAD',f3d:'CAD',f3z:'CAD',blend:'CAD','3mf':'CAD',kicad_pcb:'CAD',kicad_sch:'CAD',kicad_pro:'CAD',gbr:'CAD',zip:'Archive','7z':'Archive',gz:'Archive',tar:'Archive'};
+const ACC_ATTR='';
+const MAXB=50*1048576;
+const ext=n=>{const m=/\.([^.\/]+)$/.exec(String(n||''));return m?m[1].toLowerCase():''};
+const kindOf=n=>ACCEPT[ext(n)]||'Other';
+const fsize=b=>b==null||b===''?'':b<1024?b+' B':b<1048576?Math.round(b/1024)+' KB':(b/1048576).toFixed(1)+' MB';
+function checkFile(f){if(f.size>MAXB)return`${f.name} is ${fsize(f.size)} (limit 50 MB per file). Keep it on the lab drive and paste its share link in the record instead.`;if(!f.size)return`${f.name} is empty.`;return null}
+const filesOf=o=>{const fs=Array.isArray(o?.files)?o.files.filter(f=>f&&f.id):[];if(o?.fileId&&!fs.some(f=>f.id===o.fileId))fs.push({id:o.fileId,name:o.fileName||'File'});return fs};
+async function openFile(path){let w=null;try{w=window.open('','_blank')}catch(e){}
+ try{const{data,error}=await sb.storage.from('lab-files').createSignedUrl(path,3600);if(error)throw error;if(w&&!w.closed)w.location.href=data.signedUrl;else window.location.href=data.signedUrl}
+ catch(e){if(w)w.close();banner('Couldn\u2019t open that file. It may have been removed.');setTimeout(()=>banner(''),5000)}}
+const fileRows=(fs,rm)=>fs.map((f,i)=>`<div class="fi"><span class="badge">${esc((ext(f.name)||'file').toUpperCase().slice(0,4))}</span><span class="nm">${f.id?`<a href="#" data-fp="${esc(f.id)}">${esc(f.name)}</a>`:esc(f.name)}</span><span class="sz">${f.pending?'Ready to upload \u00b7 ':''}${fsize(f.size)}</span>${rm?`<button type="button" class="x" data-act="rmFile" data-i="${i}" aria-label="Remove ${esc(f.name)}">${IC.x}</button>`:''}</div>`).join('');
+async function uploadOne(f,coll){const safe=f.name.replace(/[^\w.\-]+/g,'_').slice(-120);const path=`${coll||'misc'}/${new Date().toISOString().slice(0,10)}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}-${safe}`;
+ const{error}=await sb.storage.from('lab-files').upload(path,f,{contentType:f.type||'application/octet-stream',upsert:false});if(error)throw error;
+ return{id:path,name:f.name,size:f.size,type:kindOf(f.name),at:Date.now(),by:S.me||null}}
+function filesCard(c,o){const fs=filesOf(o),can=S.canWrite&&S.assets;return`<div class="card"><h2>Files <span class="muted">${fs.length||''}</span></h2>${fs.length?`<div class="fl"${can?' style="margin-bottom:10px"':''}>${fileRows(fs,false)}</div>`:can?'':'<p class="muted" style="margin:0">No files attached.</p>'}${can?`<div class="drop" data-drop="rec" data-c="${c}" data-id="${esc(o.id)}"><div class="hint"><label class="btn sm" for="qaIn">${IC.plus}Attach files</label><input id="qaIn" class="vh" type="file" multiple accept="${ACC_ATTR}" data-quick data-c="${c}" data-id="${esc(o.id)}"><span>or drop them here</span></div><div class="fmsg${S.qaOk?' ok':''}" id="qaMsg" role="status">${esc(S.qaMsg||'')}</div></div>`:''}</div>`}
+function allFiles(){const out=[];const add=(c,o,label,sec)=>filesOf(o).forEach(f=>out.push({f,c,id:o.id,label,sec}));
+ S.equipment.forEach(o=>add('equipment',o,eqLabel(o),'Equipment'));S.entries.forEach(o=>add('entries',o,o.title||'Untitled entry','Notebook'));S.projects.forEach(o=>add('projects',o,o.name||'Project','Projects'));S.datasets.forEach(o=>add('datasets',o,o.title||'Dataset','Data'));S.refs.forEach(o=>add('refs',o,o.title||'Reference','References'));return out}
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:null;
+const eqLabel=e=>e?`${e.tag?e.tag+' · ':''}${e.name||'Untitled'}`:'Removed item';
+const miniEq=ids=>(ids||[]).map(id=>`<span class="mini">${esc(eqLabel(byId('equipment',id)))}</span>`).join('');
+const rowBtn=(c,id,inner)=>`<button class="row" data-act="open" data-c="${c}" data-id="${esc(id)}">${inner}</button>`;
+
+/* ---------- views ---------- */
+function vToday(){
+ const h=new Date().getHours(),greet=h<5?'Working late':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+ const eq=S.equipment.filter(e=>e.status!=='retired'),work=eq.filter(e=>(e.status||'working')==='working').length;
+ const wk=Date.now()-7*864e5,entriesWk=S.entries.filter(e=>(pd(e.date)||0)>=wk).length;
+ const docd=S.datasets.filter(d=>d.project||d.entry).length;
+ const attn=S.equipment.filter(e=>e.status==='attention'||e.status==='repair'||(e.calDue&&daysTo(e.calDue)!==null&&daysTo(e.calDue)<=30&&e.status!=='retired'));
+ const ents=[...S.entries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)).slice(0,5);
+ const logs=[...S.logs].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,6);
+ const act=S.projects.filter(p=>p.status==='active');
+ const ok='#34c77b';
+ return`<section class="hero"><h1>${greet}${S.me&&names[S.me]?', '+esc(names[S.me].split(' ')[0]):''}</h1><p>${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${eq.length} instruments tracked · ${attn.length} need a look</p>
+ <div class="rack" aria-hidden="true">${eq.slice(0,14).map(e=>`<i style="background:${(STATUS[e.status]||STATUS.working).c}"></i>`).join('')}</div></section>
+ <div class="rings">
+  <div class="card rc">${ring(eq.length?work/eq.length:0,ok)}<div><div class="big num">${work}<span class="muted" style="font-size:15px"> / ${eq.length}</span></div><div class="lab">Equipment ready</div><div class="sub">Marked working right now</div></div></div>
+  <div class="card rc">${ring(Math.min(1,entriesWk/7),'var(--acc)')}<div><div class="big num">${entriesWk}</div><div class="lab">Notebook entries</div><div class="sub">In the last 7 days</div></div></div>
+  <div class="card rc">${ring(S.datasets.length?docd/S.datasets.length:0,'#5b9cf5')}<div><div class="big num">${docd}<span class="muted" style="font-size:15px"> / ${S.datasets.length}</span></div><div class="lab">Datasets with context</div><div class="sub">Linked to a project or entry</div></div></div>
+ </div>
+ <div class="two">
+  <div class="card"><h2>Needs attention<button class="more" data-act="nav" data-v="equipment">All equipment</button></h2>${attn.length?`<div class="list">${attn.slice(0,7).map(e=>{const dd=daysTo(e.calDue);const why=e.status==='attention'||e.status==='repair'?STATUS[e.status].l:(dd<0?`Service overdue ${-dd}d`:`Service due in ${dd}d`);return rowBtn('equipment',e.id,`<span class="dot" style="background:${(STATUS[e.status]||STATUS.attention).c};color:${(STATUS[e.status]||STATUS.attention).c}"></span><span class="tx"><div class="t">${esc(e.name)}</div><div class="m">${esc(e.tag||'')} ${esc(e.location||'')}</div></span><span class="r">${esc(why)}</span>`)}).join('')}</div>`:'<p class="muted">Nothing flagged. Equipment marked "Needs attention", "In repair", or due for service within 30 days shows up here.</p>'}</div>
+  <div class="card"><h2>Latest notebook entries<button class="more" data-act="nav" data-v="notebook">Notebook</button></h2>${ents.length?`<div class="list">${ents.map(e=>rowBtn('entries',e.id,`<span class="tx"><div class="t">${esc(e.title||'Untitled entry')}</div><div class="m">${esc(nm(e.author))}${e.project?' · '+esc(byId('projects',e.project)?.name||''):''}</div></span><span class="r">${fmtD(e.date)}</span>`)).join('')}</div>`:`<p class="muted">No entries yet.</p>${S.canWrite?'<button class="btn sm" data-act="new" data-c="entries">'+IC.plus+'Write the first entry</button>':''}`}</div>
+  <div class="card"><h2>Equipment log</h2>${logs.length?`<div class="list">${logs.map(l=>{const e=byId('equipment',l.equipmentId);return rowBtn('equipment',l.equipmentId,`<span class="tx"><div class="t">${esc(LOGT[l.type]||'Note')} · ${esc(e?e.name:'Removed item')}</div><div class="m">${esc(l.text||'')}</div></span><span class="r">${esc(nm(l.by))} · ${ago(l.at)}</span>`)}).join('')}</div>`:'<p class="muted">Maintenance, calibrations and issues logged on any instrument appear here.</p>'}</div>
+  <div class="card"><h2>Active projects<button class="more" data-act="nav" data-v="projects">Projects</button></h2>${act.length?`<div class="list">${act.map(p=>rowBtn('projects',p.id,`<span class="tx"><div class="t">${esc(p.name)}</div><div class="m">Lead: ${esc(nm(p.lead))}</div></span><span class="r">${S.entries.filter(e=>e.project===p.id).length} entries</span>`)).join('')}</div>`:'<p class="muted">Projects marked Active show up here.</p>'}</div>
+ </div>`;
+}
+function vEquipment(){
+ const cats=cfg().categories;let list=S.equipment;
+ if(S.eqCat!=='all')list=list.filter(e=>e.category===S.eqCat);
+ if(S.eqStatus!=='all')list=list.filter(e=>(e.status||'working')===S.eqStatus);
+ list=[...list].sort((a,b)=>(a.tag||'zz').localeCompare(b.tag||'zz')||(a.name||'').localeCompare(b.name||''));
+ const cnt=c=>S.equipment.filter(e=>e.category===c).length;
+ let body;
+ if(!S.equipment.length)body=empty('equipment','No equipment yet','Add each instrument once: it gets a lab ID, a status light, its manuals and a maintenance log.',newBtn('equipment','Add equipment'));
+ else if(!list.length)body='<p class="muted">Nothing matches these filters.</p>';
+ else if(prefs.eqLayout==='table')body=`<div class="card tcard"><table class="stack"><thead><tr><th>Lab ID</th><th>Name</th><th>Category</th><th>Status</th><th>Location</th><th>Responsible</th><th>Next service</th></tr></thead><tbody>${list.map(e=>`<tr data-act="open" data-c="equipment" data-id="${esc(e.id)}"><td class="tag">${esc(e.tag||'—')}</td><td><b>${esc(e.name)}</b>${e.model?`<div class="muted">${esc([e.manufacturer,e.model].filter(Boolean).join(' '))}</div>`:''}</td><td>${esc(catName(e.category))}</td><td>${pill(e.status||'working')}</td><td>${esc(e.location||'')}</td><td>${e.owner?esc(nm(e.owner)):''}</td><td style="white-space:nowrap">${e.calDue?fmtD(e.calDue):''}</td></tr>`).join('')}</tbody></table></div>`;
+ else body=`<div class="grid">${list.map(e=>`<button class="card eq" data-act="open" data-c="equipment" data-id="${esc(e.id)}"><div class="top"><div class="ico">${IC.laser}</div><span class="tag">${esc(e.tag||'No ID')}</span>${pill(e.status||'working')}</div><h3>${esc(e.name)}</h3><div class="meta">${e.manufacturer||e.model?`<span>${esc([e.manufacturer,e.model].filter(Boolean).join(' '))}</span>`:''}<span>${esc(catName(e.category))}</span>${e.location?`<span>${esc(e.location)}</span>`:''}</div></button>`).join('')}</div>`;
+ return`<div class="ph"><div class="grow"><h1>Equipment</h1><p>Every instrument with its ID, status, manuals and service history.</p></div>${newBtn('equipment','Add equipment')}</div>
+ <div class="bar"><button class="chip ${S.eqCat==='all'?'on':''}" data-act="f" data-k="eqCat" data-v="all">All <span class="n">${S.equipment.length}</span></button>${cats.map(c=>`<button class="chip ${S.eqCat===c.code?'on':''}" data-act="f" data-k="eqCat" data-v="${esc(c.code)}">${esc(c.name)} <span class="n">${cnt(c.code)}</span></button>`).join('')}</div>
+ <div class="bar"><select class="sel" data-chg="eqStatus" aria-label="Status filter"><option value="all">Any status</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${S.eqStatus===k?'selected':''}>${v.l}</option>`).join('')}</select><span style="flex:1"></span><div class="seg" role="group" aria-label="Layout"><button class="${prefs.eqLayout!=='table'?'on':''}" data-act="layout" data-v="grid" aria-label="Cards">${IC.grid}</button><button class="${prefs.eqLayout==='table'?'on':''}" data-act="layout" data-v="table" aria-label="Table">${IC.rows}</button></div></div>${body}`;
+}
+function vNotebook(){
+ let list=S.entries;if(S.nbProject!=='all')list=list.filter(e=>(e.project||'none')===S.nbProject);
+ list=[...list].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0));
+ let body='',lastM='';
+ if(!S.entries.length)body=empty('notebook','The notebook is empty','Each entry records the date, who, the goal, the setup used, what happened and where the data lives. Sign an entry to lock it.',newBtn('entries','New entry'));
+ else if(!list.length)body='<p class="muted">No entries for this project yet.</p>';
+ else for(const e of list){const d=pd(e.date);const m=d?d.toLocaleDateString(undefined,{month:'long',year:'numeric'}):'Undated';if(m!==lastM){body+=`<div class="month">${esc(m)}</div>`;lastM=m}
+  body+=`<button class="card ent" data-act="open" data-c="entries" data-id="${esc(e.id)}"><div class="d"><span class="num">${d?d.getDate():'–'}</span><small>${d?d.toLocaleDateString(undefined,{weekday:'short'}):''}</small></div><div><h3>${esc(e.title||'Untitled entry')}</h3><div class="muted">${esc(nm(e.author))}${e.project?' · '+esc(byId('projects',e.project)?.name||''):''}${e.goal?' · '+esc(e.goal.slice(0,90)):''}</div>${(e.equipment||[]).length?`<div class="chips" style="margin-top:6px">${miniEq(e.equipment)}</div>`:''}</div>${e.signed?`<span class="lock">${IC.lock}Signed</span>`:'<span class="muted">Draft</span>'}</button>`}
+ return`<div class="ph"><div class="grow"><h1>Lab notebook</h1><p>Dated, attributed records of what was done, with what, and where the data went.</p></div>${newBtn('entries','New entry',{date:today()})}</div>
+ ${S.entries.length?`<div class="bar"><select class="sel" data-chg="nbProject" aria-label="Project filter"><option value="all">All projects</option><option value="none" ${S.nbProject==='none'?'selected':''}>No project</option>${S.projects.map(p=>`<option value="${esc(p.id)}" ${S.nbProject===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`:''}${body}`;
+}
+function vProjects(){
+ const list=[...S.projects].sort((a,b)=>Object.keys(PSTATUS).indexOf(a.status)-Object.keys(PSTATUS).indexOf(b.status)||(a.name||'').localeCompare(b.name||''));
+ const body=list.length?`<div class="grid">${list.map(p=>`<button class="card eq" data-act="open" data-c="projects" data-id="${esc(p.id)}"><div class="top"><div class="ico">${IC.projects}</div>${pill(p.status||'planning',PSTATUS)}</div><h3>${esc(p.name)}</h3>${p.summary?`<div class="muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.summary)}</div>`:''}<div class="meta"><span>Lead: ${esc(nm(p.lead))}</span><span>${(p.equipment||[]).length} equipment</span><span>${S.entries.filter(e=>e.project===p.id).length} entries</span><span>${S.datasets.filter(d=>d.project===p.id).length} datasets</span></div></button>`).join('')}</div>`
+ :empty('projects','No projects yet','A project groups its notebook entries, datasets, equipment, people and files: a laser driver board, a coil chamber, an RF study.',newBtn('projects','New project'));
+ return`<div class="ph"><div class="grow"><h1>Projects</h1><p>What the lab is building and studying, and everything attached to it.</p></div>${newBtn('projects','New project')}</div>${body}`;
+}
+function vData(){
+ let list=S.datasets;if(S.dsProject!=='all')list=list.filter(d=>(d.project||'none')===S.dsProject);
+ list=[...list].sort((a,b)=>(b.taken||'').localeCompare(a.taken||''));
+ const body=!S.datasets.length?empty('data','No datasets registered','Register each dataset with when it was taken, by whom, on which setup, and where the file lives, so nobody has to guess what "Book1.xlsx" was.',newBtn('datasets','Register dataset',{taken:today()}))
+ :!list.length?'<p class="muted">No datasets for this project.</p>'
+ :`<div class="card tcard"><table class="stack"><thead><tr><th>Taken</th><th>Dataset</th><th>Project</th><th>By</th><th>Format</th><th>File</th></tr></thead><tbody>${list.map(d=>`<tr data-act="open" data-c="datasets" data-id="${esc(d.id)}"><td style="white-space:nowrap">${fmtD(d.taken)}</td><td><b>${esc(d.title)}</b>${d.description?`<div class="muted">${esc(d.description.slice(0,80))}</div>`:''}</td><td>${esc(byId('projects',d.project)?.name||'')}</td><td>${d.takenBy?esc(nm(d.takenBy)):''}</td><td>${esc(d.format||'')}</td><td>${d.fileId?'Attached':d.location?'Linked':''}</td></tr>`).join('')}</tbody></table></div>`;
+ return`<div class="ph"><div class="grow"><h1>Data</h1><p>A register of datasets with the context needed to trust them later.</p></div>${newBtn('datasets','Register dataset',{taken:today()})}</div>
+ ${S.datasets.length?`<div class="bar"><select class="sel" data-chg="dsProject" aria-label="Project filter"><option value="all">All projects</option><option value="none" ${S.dsProject==='none'?'selected':''}>No project</option>${S.projects.map(p=>`<option value="${esc(p.id)}" ${S.dsProject===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`:''}${body}`;
+}
+function vRefs(){
+ const groups=KINDS.map(k=>[k,S.refs.filter(r=>(r.kind||'Other')===k)]).filter(g=>g[1].length);
+ const body=S.refs.length?`<div class="sp">${groups.map(([k,rs])=>`<div class="card"><h2>${esc(k)}s <span class="muted">${rs.length}</span></h2><div class="list">${rs.sort((a,b)=>(a.title||'').localeCompare(b.title||'')).map(r=>rowBtn('refs',r.id,`<span class="ico" style="width:30px;height:30px">${IC.file}</span><span class="tx"><div class="t">${esc(r.title)}</div><div class="m">${(r.equipment||[]).map(id=>esc(eqLabel(byId('equipment',id)))).join(', ')||esc(r.notes||'')}</div></span><span class="r">${r.fileId?'File':r.url?'Link':''}</span>`)).join('')}</div></div>`).join('')}</div>`
+ :empty('references','No references yet','Manuals, datasheets, papers and SOPs, each tagged to the equipment it belongs to, so the manual is one click from the instrument.',newBtn('refs','Add reference'));
+ return`<div class="ph"><div class="grow"><h1>References</h1><p>Manuals, datasheets, papers and procedures.</p></div>${newBtn('refs','Add reference')}</div>${body}`;
+}
+function vFiles(){
+ const all=allFiles(),q=(S.fq||'').toLowerCase(),K=['PDF','Image','Data','Spreadsheet','Code','CAD','Document','Text','Video','Archive','Other'];
+ let list=all.filter(x=>!S.fKind||S.fKind==='all'||kindOf(x.f.name)===S.fKind);
+ if(q)list=list.filter(x=>(x.f.name+' '+x.label).toLowerCase().includes(q));
+ list.sort((a,b)=>(b.f.at||0)-(a.f.at||0));
+ const body=!all.length?empty('files','No files yet','Files attached to equipment, notebook entries, projects, datasets and references all collect here. Open any record and drop files on it.','')
+ :!list.length?'<p class="muted">No files match.</p>'
+ :`<div class="card tcard"><table class="stack"><thead><tr><th>File</th><th>Type</th><th>Size</th><th>Attached to</th><th>Added</th></tr></thead><tbody>${list.map(x=>`<tr data-act="open" data-c="${x.c}" data-id="${esc(x.id)}"><td><span style="display:flex;gap:8px;align-items:center"><span class="badge">${esc((ext(x.f.name)||'file').toUpperCase().slice(0,4))}</span><a href="#" data-fp="${esc(x.f.id)}" style="overflow-wrap:anywhere">${esc(x.f.name)}</a></span></td><td>${esc(kindOf(x.f.name))}</td><td style="white-space:nowrap">${fsize(x.f.size)}</td><td><b>${esc(x.label)}</b><div class="muted">${esc(x.sec)}</div></td><td style="white-space:nowrap">${x.f.at?ago(x.f.at):''}${x.f.by?' \u00b7 '+esc(nm(x.f.by)):''}</td></tr>`).join('')}</tbody></table></div>`;
+ return`<div class="ph"><div class="grow"><h1>Files</h1><p>Everything uploaded to the lab, wherever it\u2019s attached. Click a row to open its record, or the name to open the file.</p></div></div>
+ ${all.length?`<div class="bar"><button class="chip ${!S.fKind||S.fKind==='all'?'on':''}" data-act="f" data-k="fKind" data-v="all">All <span class="n">${all.length}</span></button>${K.map(k=>{const n=all.filter(x=>kindOf(x.f.name)===k).length;return n?`<button class="chip ${S.fKind===k?'on':''}" data-act="f" data-k="fKind" data-v="${k}">${k} <span class="n">${n}</span></button>`:''}).join('')}<span style="flex:1"></span><input class="fsearch" id="fq" type="search" placeholder="Filter files" aria-label="Filter files" value="${esc(S.fq||'')}"></div>`:''}${body}`;
+}
+function vSettings(){
+ const c=S.cfgDraft||(S.cfgDraft=JSON.parse(JSON.stringify(cfg())));
+ const ed=S.isAdmin;
+ const th=Object.entries(T).map(([k,t])=>{const d=isDark()?1:0;return`<button class="sw ${prefs.theme===k?'on':''}" data-act="theme" data-v="${k}"><div class="pv" style="background:${rgb(t.bg[d])}"><i style="width:40%;background:${rgb(t.s2[d])}"></i><i style="width:22%;background:${rgb(A[t.acc][1])}"></i></div>${t.n}</button>`}).join('');
+ const acs=`<button class="ac th ${prefs.accent==='theme'?'on':''}" data-act="accent" data-v="theme">Theme</button>`+Object.entries(A).map(([k,a])=>`<button class="ac ${prefs.accent===k?'on':''}" style="background:${rgb(a[1])}" data-act="accent" data-v="${k}" title="${a[0]}" aria-label="${a[0]}"></button>`).join('');
+ const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${prefs[k]===v?'on':''}" data-act="pref" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+ return`<div class="ph"><div class="grow"><h1>Settings</h1><p>Appearance is saved on this device. Lab structure is shared with everyone.</p></div></div>
+ <div class="sp">
+ <div class="card"><h2>Theme</h2><div class="swatches">${th}</div></div>
+ <div class="card"><h2>Accent</h2><div class="acs">${acs}</div></div>
+ <div class="card"><h2>Appearance</h2><div class="bar" style="margin:0"><span class="muted" style="width:90px">Mode</span>${seg('mode',[['system','System'],['light','Light'],['dark','Dark']])}</div><div class="bar" style="margin:10px 0 0"><span class="muted" style="width:90px">Density</span>${seg('density',[['comfortable','Comfortable'],['compact','Compact']])}</div></div>
+ <div class="card"><h2>Lab structure</h2><p class="muted" style="margin-top:-4px">${ed?'Categories set the equipment ID scheme. Changing a code doesn’t rename existing IDs.':'Only lab editors can change the structure.'}</p>
+  <div class="f" style="max-width:220px;margin-bottom:14px"><label for="cfgPrefix">ID prefix</label><input id="cfgPrefix" data-cfg="prefix" value="${esc(c.prefix)}" ${ed?'':'disabled'}><span class="h">IDs look like ${esc(c.prefix||'QTPI')}-LAS-001</span></div>
+  <h4 class="muted" style="margin:0 0 8px">Equipment categories</h4>
+  ${c.categories.map((x,i)=>`<div class="crow"><input aria-label="Code" data-cat="${i}" data-k="code" value="${esc(x.code)}" maxlength="5" ${ed?'':'disabled'}><input aria-label="Name" data-cat="${i}" data-k="name" value="${esc(x.name)}" ${ed?'':'disabled'}>${ed?`<button class="iconbtn" data-act="delCat" data-i="${i}" aria-label="Remove category">${IC.x}</button>`:'<span></span>'}</div>`).join('')}
+  ${ed?`<button class="btn sm" data-act="addCat">${IC.plus}Add category</button>`:''}
+  <h4 class="muted" style="margin:18px 0 8px">Locations</h4>
+  ${c.locations.map((x,i)=>`<div class="crow" style="grid-template-columns:minmax(0,1fr) 36px"><input aria-label="Location" data-loc="${i}" value="${esc(x)}" ${ed?'':'disabled'}>${ed?`<button class="iconbtn" data-act="delLoc" data-i="${i}" aria-label="Remove location">${IC.x}</button>`:'<span></span>'}</div>`).join('')}
+  ${ed?`<div class="bar" style="margin-top:8px"><button class="btn sm" data-act="addLoc">${IC.plus}Add location</button><span style="flex:1"></span><span class="muted" id="cfgMsg"></span><button class="btn pri sm" data-act="saveCfg">Save structure</button></div>`:''}
+ </div>
+ ${vPeople()}
+ <div class="card"><h2>Install on this computer</h2>${S.installEvt?`<p class="muted" style="margin:0 0 10px">Install QTPI Lab Hub as an app with its own window and icon.</p><button class="btn pri sm" data-act="install">${IC.down}Install app</button>`:isStandalone()?'<p class="muted" style="margin:0">Installed and running as an app.</p>':`<p class="muted" style="margin:0">Chrome or Edge (Windows/Mac): click the install icon at the right end of the address bar, or menu \u2192 Install QTPI Lab Hub. Safari (Mac): File \u2192 Add to Dock. iPhone: Share \u2192 Add to Home Screen.</p>`}</div>
+ <div class="card"><h2>Your account</h2><div class="bar" style="margin:0"><div class="f" style="flex:1 1 240px"><label for="myName">Display name</label><input id="myName" value="${esc(names[S.me]||'')}"></div><button class="btn sm" data-act="saveName" style="align-self:flex-end">Save name</button><button class="btn sm danger" data-act="signOut" style="align-self:flex-end">Sign out</button></div><p class="muted" style="margin:10px 0 0">Signed in as ${esc((S.members.find(m=>m.user_id===S.me)||{}).email||'')} \u00b7 ${esc(ROLES[S.role]||'')}</p></div>
+ <div class="card"><h2>About</h2><p class="muted" style="margin:0">Lab records live in the lab's own Supabase database and file storage, so everyone sees the same thing live. Signed notebook entries are locked by the database itself; only lab editors can unlock them.</p></div>
+
+ </div>`;
+}
+const ROLES={editor:'Editor',contributor:'Contributor',viewer:'Viewer'};
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function vPeople(){
+ const ed=S.isAdmin,joined=new Set(S.members.map(m=>m.email));
+ const pend=S.invites.filter(i=>!joined.has(i.email));
+ const roleSel=(v,attrs,dis)=>`<select class="sel" ${attrs} ${dis?'disabled':''} aria-label="Role">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;
+ return`<div class="card"><h2>People <span class="muted">${S.members.length}</span></h2>
+ <p class="muted" style="margin:-4px 0 10px">Editors manage people and the lab structure and can unlock signed entries. Contributors add and edit records. Viewers can only look.</p>
+ ${S.members.map(m=>`<div class="prow"><div><b>${esc(m.name||m.email)}</b>${m.user_id===S.me?' <span class="muted">(you)</span>':''}<div class="em">${esc(m.email)}</div></div>${ed?roleSel(m.role,`data-chg="memberRole" data-id="${esc(m.user_id)}"`,m.user_id===S.me):`<span class="muted">${esc(ROLES[m.role]||m.role)}</span>`}${ed&&m.user_id!==S.me?`<button class="iconbtn" data-act="removeMember" data-id="${esc(m.user_id)}" aria-label="Remove ${esc(m.name||m.email)}">${IC.x}</button>`:'<span></span>'}</div>`).join('')}
+ ${ed?`<h4 class="muted" style="margin:16px 0 8px">Invite someone</h4><div class="bar" style="margin:0"><input class="fsearch" id="invEmail" type="email" placeholder="name@umb.edu" aria-label="Email to invite" style="flex:1 1 220px;width:auto">${roleSel('contributor','id="invRole"')}<button class="btn pri sm" data-act="invite">Invite</button></div><div class="fmsg" id="invMsg" role="status"></div>
+ ${pend.length?`<h4 class="muted" style="margin:16px 0 4px">Invited, not joined yet</h4>${pend.map(i=>`<div class="prow"><div><b>${esc(i.email)}</b><div class="em">Invited ${new Date(i.invited_at).toLocaleDateString()}</div></div><span class="muted">${esc(ROLES[i.role]||i.role)}</span><button class="iconbtn" data-act="uninvite" data-v="${esc(i.email)}" aria-label="Cancel invite for ${esc(i.email)}">${IC.x}</button></div>`).join('')}`:''}
+ <p class="muted" style="margin:12px 0 0">After inviting, send them this app's address. They choose "Create your account" with the invited email.</p>`:''}</div>`;
+}
+function vSearch(){
+ const q=S.q.toLowerCase();const hit=(o,ks)=>ks.some(k=>String(o[k]||'').toLowerCase().includes(q));
+ const sets=[['equipment','Equipment',S.equipment.filter(e=>hit(e,['name','tag','model','manufacturer','serial','location','notes','specs'])),e=>eqLabel(e),e=>STATUS[e.status||'working'].l],
+  ['entries','Notebook',S.entries.filter(e=>hit(e,['title','goal','setup','procedure','observations','results','next'])),e=>e.title||'Untitled',e=>fmtD(e.date)],
+  ['projects','Projects',S.projects.filter(p=>hit(p,['name','summary','folder','tags'])),p=>p.name,p=>PSTATUS[p.status||'planning'].l],
+  ['datasets','Data',S.datasets.filter(d=>hit(d,['title','description','location','format','fileName'])),d=>d.title,d=>fmtD(d.taken)],
+  ['refs','References',S.refs.filter(r=>hit(r,['title','notes','kind','fileName'])),r=>r.title,r=>r.kind||'']].filter(s=>s[2].length);
+ const fh=allFiles().filter(x=>x.f.name.toLowerCase().includes(q));
+ if(fh.length)sets.push(['files','Files',fh.map(x=>({id:x.id,_c:x.c,_n:x.f.name,_l:x.label})),r=>r._n,r=>r._l]);
+ return`<div class="ph"><div class="grow"><h1>Search</h1><p>Results for “${esc(S.q)}”</p></div></div>${sets.length?`<div class="sp">${sets.map(([c,l,rs,t,m])=>`<div class="card"><h2>${l} <span class="muted">${rs.length}</span></h2><div class="list">${rs.slice(0,20).map(r=>rowBtn(r._c||c,r.id,`<span class="tx"><div class="t">${esc(t(r))}</div></span><span class="r">${esc(m(r))}</span>`)).join('')}</div></div>`).join('')}</div>`:'<p class="muted">Nothing found.</p>'}`;
+}
+
+/* ---------- drawers ---------- */
+const kv=pairs=>`<div class="kv">${pairs.filter(p=>p[1]).map(([k,v])=>`<div><small>${esc(k)}</small><span>${v}</span></div>`).join('')}</div>`;
+const sec=(t,v)=>v?`<div class="sec"><h4>${esc(t)}</h4><p>${esc(v)}</p></div>`:'';
+const linkList=(c,items,lab,meta)=>items.length?`<div class="list">${items.map(x=>rowBtn(c,x.id,`<span class="tx"><div class="t">${esc(lab(x))}</div></span><span class="r">${esc(meta?meta(x):'')}</span>`)).join('')}</div>`:'';
+function dHead(sup,title,extra,coll,o){const lockd=coll==='entries'&&o.signed&&!S.isAdmin;
+ return`<div class="dh"><div style="flex:1 1 auto"><div class="tag">${sup}</div><h2>${esc(title)}</h2>${extra?`<div style="margin-top:8px">${extra}</div>`:''}</div><div class="bar" style="margin:0;flex:none">${S.canWrite&&!lockd?`<button class="btn sm" data-act="edit" data-c="${coll}" data-id="${esc(o.id)}">${IC.edit}Edit</button>`:''}<button class="btn sm ghost x" data-act="closeDrawer" aria-label="Close">${IC.x}</button></div></div>`}
+const delBtn=(c,id)=>S.canWrite?`<div><button class="btn sm danger" data-act="del" data-c="${c}" data-id="${esc(id)}">Delete</button></div>`:'';
+function dEquipment(e){
+ const logs=S.logs.filter(l=>l.equipmentId===e.id).sort((a,b)=>(b.at||0)-(a.at||0));
+ const refs=S.refs.filter(r=>(r.equipment||[]).includes(e.id)),prj=S.projects.filter(p=>(p.equipment||[]).includes(e.id)),ents=S.entries.filter(x=>(x.equipment||[]).includes(e.id));
+ const stSel=S.canWrite?`<select class="sel" data-chg="eqStatusSet" data-id="${esc(e.id)}" aria-label="Status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${(e.status||'working')===k?'selected':''}>${v.l}</option>`).join('')}</select>`:pill(e.status||'working');
+ const dd=daysTo(e.calDue);
+ return dHead(esc(e.tag||'No lab ID')+' · '+esc(catName(e.category)),e.name,stSel,'equipment',e)+`<div class="db">
+ ${kv([['Manufacturer',esc(e.manufacturer)],['Model',esc(e.model)],['Serial number',esc(e.serial)],['Location',esc(e.location)],['Responsible',e.owner?esc(nm(e.owner)):''],['Next service',e.calDue?fmtD(e.calDue)+(dd!==null&&dd<0?' (overdue)':''):''],['Vendor',esc(e.vendor)],['Purchased',e.purchased?fmtD(e.purchased):''],['Cost',e.cost?'$'+esc(Number(e.cost).toLocaleString()):'']])}
+ ${sec('Key specs',e.specs)}${sec('Notes',e.notes)}
+ ${filesCard('equipment',e)}
+ <div class="card"><h2>Manuals &amp; references${S.canWrite?`<button class="more" data-act="new" data-c="refs" data-preset="${esc(JSON.stringify({kind:'Manual',equipment:[e.id]}))}">+ Add</button>`:''}</h2>${linkList('refs',refs,r=>r.title,r=>r.kind)||'<p class="muted" style="margin:0">No manual attached yet.</p>'}</div>
+ <div class="card"><h2>Service &amp; issue log</h2>
+  ${S.canWrite?`<div class="f" style="margin-bottom:12px"><div class="bar" style="margin:0 0 6px"><select class="sel" id="logType" data-keep aria-label="Log type">${Object.entries(LOGT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><textarea id="logText" data-keep placeholder="What was done or noticed? e.g. realigned the cavity, replaced fuse, drifting lock…"></textarea><div class="bar" style="margin:6px 0 0;justify-content:flex-end"><button class="btn sm pri" data-act="addLog" data-id="${esc(e.id)}">Add to log</button></div></div>`:''}
+  ${logs.length?`<div class="tl">${logs.map(l=>`<div class="tli"><span class="dot"></span><div><b>${esc(LOGT[l.type]||'Note')}</b> <span class="muted">· ${esc(nm(l.by))} · ${l.at?new Date(l.at).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):''}</span><p>${esc(l.text)}</p></div></div>`).join('')}</div>`:'<p class="muted" style="margin:0">No log entries yet.</p>'}</div>
+ ${prj.length?`<div class="card"><h2>Used in projects</h2>${linkList('projects',prj,p=>p.name,p=>PSTATUS[p.status||'planning'].l)}</div>`:''}
+ ${ents.length?`<div class="card"><h2>Notebook entries</h2>${linkList('entries',ents,x=>x.title||'Untitled',x=>fmtD(x.date))}</div>`:''}
+ ${delBtn('equipment',e.id)}</div>`;
+}
+function dEntry(e){
+ const p=byId('projects',e.project),ds=S.datasets.filter(d=>d.entry===e.id);
+ const sign=e.signed?`<span class="lock">${IC.lock}Signed by ${esc(nm(e.signed.by))} · ${e.signed.at?new Date(e.signed.at).toLocaleDateString():''}</span>${S.isAdmin?` <button class="btn sm ghost" data-act="unlock" data-id="${esc(e.id)}">Unlock</button>`:''}`:(S.canWrite?`<button class="btn sm pri" data-act="sign" data-id="${esc(e.id)}">${IC.lock}Sign &amp; lock</button>`:'<span class="muted">Draft</span>');
+ return dHead(fmtD(e.date)+' · '+esc(nm(e.author)),e.title||'Untitled entry',`<div class="bar" style="margin:0">${sign}</div>`,'entries',e)+`<div class="db">
+ ${kv([['Project',p?esc(p.name):''],['Author',esc(nm(e.author))]])}
+ ${(e.equipment||[]).length?`<div class="sec"><h4>Equipment used</h4><div class="chips">${miniEq(e.equipment)}</div></div>`:''}
+ ${sec('Goal',e.goal)}${sec('Setup & conditions',e.setup)}${sec('Procedure',e.procedure)}${sec('Observations',e.observations)}${sec('Results',e.results)}${sec('Next steps',e.next)}
+ ${e.signed&&!S.isAdmin?(filesOf(e).length?`<div class="card"><h2>Files</h2><div class="fl">${fileRows(filesOf(e),false)}</div></div>`:''):filesCard('entries',e)}
+ <div class="card"><h2>Data from this entry${S.canWrite?`<button class="more" data-act="new" data-c="datasets" data-preset="${esc(JSON.stringify({entry:e.id,project:e.project||'',taken:e.date||today(),equipment:e.equipment||[]}))}">+ Register</button>`:''}</h2>${linkList('datasets',ds,d=>d.title,d=>d.format||'')||'<p class="muted" style="margin:0">No datasets linked.</p>'}</div>
+ <div class="bar">${S.canWrite?`<button class="btn sm" data-act="dup" data-id="${esc(e.id)}">Use as template</button>`:''}${e.signed?'':delBtn('entries',e.id)}</div></div>`;
+}
+function dProject(p){
+ const eq=(p.equipment||[]).map(id=>byId('equipment',id)).filter(Boolean),ents=S.entries.filter(e=>e.project===p.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),ds=S.datasets.filter(d=>d.project===p.id),rf=S.refs.filter(r=>r.project===p.id);
+ const fold=safeUrl(p.folder)?`<a href="${esc(p.folder)}" target="_blank" rel="noopener">${esc(p.folder)}</a>`:esc(p.folder);
+ return dHead('Project',p.name,pill(p.status||'planning',PSTATUS),'projects',p)+`<div class="db">
+ ${kv([['Lead',p.lead?esc(nm(p.lead)):''],['Team',(p.members||[]).map(id=>esc(nm(id))).join(', ')],['Started',p.started?fmtD(p.started):''],['Files',fold]])}
+ ${sec('Summary',p.summary)}
+ ${filesCard('projects',p)}
+ <div class="card"><h2>Notebook${S.canWrite?`<button class="more" data-act="new" data-c="entries" data-preset="${esc(JSON.stringify({project:p.id,date:today()}))}">+ Entry</button>`:''}</h2>${linkList('entries',ents,e=>e.title||'Untitled',e=>fmtD(e.date))||'<p class="muted" style="margin:0">No entries yet.</p>'}</div>
+ <div class="card"><h2>Equipment</h2>${linkList('equipment',eq,eqLabel,e=>STATUS[e.status||'working'].l)||'<p class="muted" style="margin:0">None linked. Edit the project to add equipment.</p>'}</div>
+ <div class="card"><h2>Datasets${S.canWrite?`<button class="more" data-act="new" data-c="datasets" data-preset="${esc(JSON.stringify({project:p.id,taken:today()}))}">+ Register</button>`:''}</h2>${linkList('datasets',ds,d=>d.title,d=>fmtD(d.taken))||'<p class="muted" style="margin:0">No datasets yet.</p>'}</div>
+ ${rf.length?`<div class="card"><h2>References</h2>${linkList('refs',rf,r=>r.title,r=>r.kind)}</div>`:''}
+ ${delBtn('projects',p.id)}</div>`;
+}
+function dDataset(d){
+ const loc=safeUrl(d.location)?`<a href="${esc(d.location)}" target="_blank" rel="noopener">${esc(d.location)}</a>`:esc(d.location);
+ return dHead(fmtD(d.taken)+(d.format?' · '+esc(d.format):''),d.title,'','datasets',d)+`<div class="db">
+ ${kv([['Taken by',d.takenBy?esc(nm(d.takenBy)):''],['Project',esc(byId('projects',d.project)?.name||'')],['Notebook entry',esc(byId('entries',d.entry)?.title||'')],['Location',loc]])}
+ ${filesCard('datasets',d)}
+ ${(d.equipment||[]).length?`<div class="sec"><h4>Setup / equipment</h4><div class="chips">${miniEq(d.equipment)}</div></div>`:''}
+ ${sec('Description & parameters',d.description)}
+ ${d.entry?`<div><button class="btn sm" data-act="open" data-c="entries" data-id="${esc(d.entry)}">Open notebook entry</button></div>`:''}
+ ${delBtn('datasets',d.id)}</div>`;
+}
+function dRef(r){
+ const u=safeUrl(r.url);
+ return dHead(esc(r.kind||'Reference'),r.title,'','refs',r)+`<div class="db">
+ ${filesCard('refs',r)}
+ ${kv([['Link',u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`:esc(r.url)],['Project',esc(byId('projects',r.project)?.name||'')]])}
+ ${(r.equipment||[]).length?`<div class="sec"><h4>For equipment</h4><div class="chips">${miniEq(r.equipment)}</div></div>`:''}
+ ${sec('Notes',r.notes)}${delBtn('refs',r.id)}</div>`;
+}
+const DR={equipment:dEquipment,entries:dEntry,projects:dProject,datasets:dDataset,refs:dRef};
+
+/* ---------- forms ---------- */
+const optsColl=(c,lab)=>()=>S[c].map(x=>({id:x.id,label:lab(x)}));
+const F={
+ equipment:{t:'equipment',fields:[
+  {k:'name',l:'Name',t:'text',req:1,ph:'e.g. Cat-eye diode laser',full:1},
+  {k:'category',l:'Category',t:'cat'},{k:'tag',l:'Lab ID',t:'text',ph:'Assigned automatically',h:'Leave blank for the next ID in the category'},
+  {k:'status',l:'Status',t:'select',o:Object.entries(STATUS).map(([k,v])=>[k,v.l]),d:'working'},{k:'location',l:'Location',t:'loc'},
+  {k:'manufacturer',l:'Manufacturer',t:'text'},{k:'model',l:'Model',t:'text'},
+  {k:'serial',l:'Serial number',t:'text'},{k:'owner',l:'Responsible person',t:'person'},
+  {k:'calDue',l:'Next calibration / service',t:'date'},{k:'vendor',l:'Vendor',t:'text'},
+  {k:'purchased',l:'Purchased',t:'date'},{k:'cost',l:'Cost (USD)',t:'number'},
+  {k:'specs',l:'Key specs',t:'textarea',ph:'Wavelength, power, range, interfaces…',full:1},{k:'notes',l:'Notes',t:'textarea',full:1},
+  {k:'files',l:'Files',t:'files',full:1,h:'Photos, wiring diagrams, calibration certificates…'}]},
+ entries:{t:'notebook entry',fields:[
+  {k:'title',l:'Title',t:'text',req:1,ph:'e.g. Locked to Cs D2 crossover',full:1},
+  {k:'date',l:'Date',t:'date',req:1},{k:'project',l:'Project',t:'ref',src:optsColl('projects',p=>p.name)},
+  {k:'equipment',l:'Equipment used',t:'multi',src:optsColl('equipment',eqLabel),full:1},
+  {k:'goal',l:'Goal',t:'textarea',full:1,ph:'What were you trying to do?'},
+  {k:'setup',l:'Setup & conditions',t:'textarea',full:1,ph:'Configuration, settings, temperatures, currents, pressures…'},
+  {k:'procedure',l:'Procedure',t:'textarea',full:1},{k:'observations',l:'Observations',t:'textarea',full:1},
+  {k:'results',l:'Results',t:'textarea',full:1},{k:'next',l:'Next steps',t:'textarea',full:1},
+  {k:'files',l:'Attachments',t:'files',full:1,h:'Setup photos, scope screenshots, quick plots'}]},
+ projects:{t:'project',fields:[
+  {k:'name',l:'Project name',t:'text',req:1,full:1},
+  {k:'status',l:'Status',t:'select',o:Object.entries(PSTATUS).map(([k,v])=>[k,v.l]),d:'planning'},{k:'started',l:'Started',t:'date'},
+  {k:'lead',l:'Lead',t:'person'},{k:'folder',l:'Files location',t:'text',ph:'Shared folder path or https:// link'},
+  {k:'members',l:'Team',t:'people',full:1},
+  {k:'summary',l:'Summary',t:'textarea',full:1,ph:'What it is, why it matters, current state'},
+  {k:'equipment',l:'Equipment',t:'multi',src:optsColl('equipment',eqLabel),full:1},
+  {k:'files',l:'Files',t:'files',full:1,h:'Schematics as PDF, renders, BOMs as CSV'}]},
+ datasets:{t:'dataset',fields:[
+  {k:'title',l:'Dataset name',t:'text',req:1,full:1,ph:'e.g. LDD power vs current sweep'},
+  {k:'taken',l:'Date taken',t:'date',req:1},{k:'takenBy',l:'Taken by',t:'person'},
+  {k:'project',l:'Project',t:'ref',src:optsColl('projects',p=>p.name)},{k:'entry',l:'Notebook entry',t:'ref',src:optsColl('entries',e=>(e.date?e.date+' · ':'')+(e.title||'Untitled'))},
+  {k:'format',l:'Format',t:'select',o:[['','—'],...FORMATS.map(f=>[f,f])]},{k:'location',l:'Where the file lives',t:'text',ph:'Folder path or https:// link'},
+  {k:'files',l:'Files',t:'files',full:1,h:'Up to 50 MB per file. Large raw data stays on the lab drive: paste the link above.'},
+  {k:'equipment',l:'Setup / equipment',t:'multi',src:optsColl('equipment',eqLabel),full:1},
+  {k:'description',l:'Description & parameters',t:'textarea',full:1,ph:'Columns, units, sweep range, conditions…'}]},
+ refs:{t:'reference',fields:[
+  {k:'title',l:'Title',t:'text',req:1,full:1},{k:'kind',l:'Type',t:'select',o:KINDS.map(k=>[k,k]),d:'Manual'},
+  {k:'project',l:'Project',t:'ref',src:optsColl('projects',p=>p.name)},
+  {k:'files',l:'Files',t:'files',full:1},{k:'url',l:'Or link',t:'text',ph:'https://…',full:1},
+  {k:'equipment',l:'For equipment',t:'multi',src:optsColl('equipment',eqLabel),full:1},{k:'notes',l:'Notes',t:'textarea',full:1}]}
+};
+let form=null;
+function fieldHtml(f,v){
+ const id='f_'+f.k,lab=`<label for="${id}">${esc(f.l)}${f.req?' <i>*</i>':''}</label>`,h=f.h?`<span class="h">${esc(f.h)}</span>`:'',cls=`f${f.full?' full':''}`;
+ const val=v??f.d??'';
+ switch(f.t){
+  case'textarea':return`<div class="${cls}">${lab}<textarea id="${id}" data-f="${f.k}" placeholder="${esc(f.ph||'')}">${esc(val)}</textarea>${h}</div>`;
+  case'select':return`<div class="${cls}">${lab}<select id="${id}" data-f="${f.k}">${f.o.map(([k,l])=>`<option value="${esc(k)}" ${String(val)===k?'selected':''}>${esc(l)}</option>`).join('')}</select>${h}</div>`;
+  case'cat':return`<div class="${cls}">${lab}<select id="${id}" data-f="${f.k}">${cfg().categories.map(c=>`<option value="${esc(c.code)}" ${val===c.code?'selected':''}>${esc(c.name)} (${esc(c.code)})</option>`).join('')}</select>${h}</div>`;
+  case'loc':return`<div class="${cls}">${lab}<input id="${id}" data-f="${f.k}" list="locs" value="${esc(val)}"><datalist id="locs">${cfg().locations.map(l=>`<option value="${esc(l)}">`).join('')}</datalist>${h}</div>`;
+  case'ref':{const o=f.src();return`<div class="${cls}">${lab}<select id="${id}" data-f="${f.k}"><option value="">—</option>${o.map(x=>`<option value="${esc(x.id)}" ${val===x.id?'selected':''}>${esc(x.label)}</option>`).join('')}</select>${h}</div>`}
+  case'person':return`<div class="${cls}">${lab}<select id="${id}" data-f="${f.k}" data-person="${esc(val)}"><option value="">—</option>${val?`<option value="${esc(val)}" selected>${esc(nm(val))}</option>`:''}</select>${h}</div>`;
+  case'people':case'multi':{const sel=new Set(Array.isArray(val)?val:[]);const o=f.t==='multi'?f.src():[];
+   return`<div class="${cls}"><label>${esc(f.l)}</label><div class="pick" data-multi="${f.k}" data-kind="${f.t}">${f.t==='multi'&&o.length>8?`<input type="search" placeholder="Filter…" data-filter aria-label="Filter ${esc(f.l)}">`:''}<div class="chips">${f.t==='multi'?(o.length?o.map(x=>`<button type="button" class="chip ${sel.has(x.id)?'on':''}" data-pick="${esc(x.id)}">${esc(x.label)}</button>`).join(''):'<span class="muted">Nothing to pick yet.</span>'):[...sel].map(x=>`<button type="button" class="chip on" data-pick="${esc(x)}">${esc(nm(x))}</button>`).join('')+'<span class="muted" data-loading>Loading people…</span>'}</div></div>${h}</div>`}
+  case'files':return`<div class="${cls}"><label for="fzIn">${esc(f.l)}</label>${S.assets?`<div class="drop" data-drop="form"><div class="fl" id="fzList"></div><div class="hint"><label class="btn sm" for="fzIn">${IC.plus}Choose files</label><input id="fzIn" class="vh" type="file" multiple accept="${ACC_ATTR}"><span>or drop them here \u00b7 any file type, up to 50 MB each</span></div><div class="fmsg" id="fzMsg" role="status"></div></div>`:'<span class="h">Your access level can\u2019t upload files. Paste a drive link in the record instead.</span>'}${h}</div>`;
+  default:return`<div class="${cls}">${lab}<input id="${id}" data-f="${f.k}" type="${f.t==='number'?'number':f.t==='date'?'date':'text'}" ${f.t==='number'?'step="any"':''} value="${esc(val)}" placeholder="${esc(f.ph||'')}">${h}</div>`;
+ }
+}
+function openForm(coll,o,preset){
+ const sch=F[coll];const base=Object.assign({},preset||{},o||{});form={coll,o:o||null,files:filesOf(o).map(x=>Object.assign({},x))};
+ if(!o&&coll==='entries'&&!base.author)base.author=S.me;
+ if(!o&&(coll==='datasets')&&!base.takenBy)base.takenBy=S.me;
+ if(!o&&coll==='equipment'&&!base.category)base.category=S.eqCat!=='all'?S.eqCat:cfg().categories[0]?.code;
+ $('#modal').innerHTML=`<div class="mh"><h2>${o?'Edit':'New'} ${esc(sch.t)}</h2><button class="btn sm ghost" style="margin-left:auto" data-act="closeModal" aria-label="Close">${IC.x}</button></div><form class="mb" id="frm" novalidate>${sch.fields.map(f=>fieldHtml(f,base[f.k])).join('')}</form><div class="mf"><span class="err" id="ferr"></span><button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveForm">${o?'Save changes':'Create'}</button></div>`;
+ $('#mscrim').classList.add('show');$('#modal').classList.add('show');renderFZ();
+ setTimeout(()=>$('#modal [data-f]')?.focus(),30);
+ const needPeople=$('#modal [data-person]')||$('#modal [data-kind="people"]');
+ if(needPeople)people().then(list=>{
+  document.querySelectorAll('#modal [data-person]').forEach(sel=>{const cur=sel.dataset.person;sel.innerHTML='<option value="">—</option>'+list.map(p=>`<option value="${esc(p.id)}" ${p.id===cur?'selected':''}>${esc(p.name||(p.id===S.me?'You':'Someone'))}</option>`).join('')+(cur&&!list.find(p=>p.id===cur)?`<option value="${esc(cur)}" selected>${esc(nm(cur))}</option>`:'')});
+  document.querySelectorAll('#modal [data-kind="people"] .chips').forEach(box=>{const on=new Set([...box.querySelectorAll('.chip.on')].map(b=>b.dataset.pick));const ids=[...new Set([...list.map(p=>p.id),...on])];box.innerHTML=ids.map(id=>`<button type="button" class="chip ${on.has(id)?'on':''}" data-pick="${esc(id)}">${esc(names[id]||(id===S.me?'You':'Someone'))}</button>`).join('')||'<span class="muted">No people found.</span>'});
+ });
+}
+function renderFZ(){const l=$('#fzList');if(l&&form)l.innerHTML=fileRows(form.files,true)}
+function addFormFiles(list){if(!form)return;const errs=[];for(const f of list){const e=checkFile(f);if(e)errs.push(e);else form.files.push({name:f.name,size:f.size,file:f,pending:true})}renderFZ();const m=$('#fzMsg');if(m){m.className='fmsg';m.textContent=errs.join('\n')}}
+async function quickAttach(c,id,list){
+ const o=byId(c,id);if(!o||!S.assets)return;const ok=[],errs=[];for(const f of list){const e=checkFile(f);e?errs.push(e):ok.push(f)}
+ const msg=(t,good)=>{S.qaMsg=t;S.qaOk=good;const m=$('#qaMsg');if(m){m.textContent=t;m.className='fmsg'+(good?' ok':'')}};
+ if(!ok.length){msg(errs.join('\n'),false);return}
+ const added=[];for(let i=0;i<ok.length;i++){msg(`Uploading ${i+1} of ${ok.length}: ${ok[i].name}\u2026`,true);try{added.push(await uploadOne(ok[i],c))}catch(e){errs.push(`Couldn\u2019t upload ${ok[i].name}. Try again, or link it from the lab drive.`)}}
+ if(added.length){const cur=byId(c,id)||o;try{await S.db.collection(c).doc(id).update({files:[...filesOf(cur).map(f=>Object.assign({},f)),...added],updatedAt:Date.now(),updatedBy:S.me||null})}catch(e){errs.push(e?.code==='invalid_argument'?'You don\u2019t have permission to change this record.':'Uploaded, but couldn\u2019t attach to the record. Try again.')}}
+ msg(errs.length?errs.join('\n'):`Attached ${added.length} file${added.length===1?'':'s'}.`,!errs.length);
+}
+function closeModal(){$('#modal').classList.remove('show');$('#mscrim').classList.remove('show');form=null}
+function nextTag(code){const pre=(cfg().prefix||'QTPI')+'-'+code+'-';let n=0;S.equipment.forEach(e=>{if((e.tag||'').startsWith(pre)){const k=parseInt(e.tag.slice(pre.length),10);if(k>n)n=k}});return pre+String(n+1).padStart(3,'0')}
+async function saveForm(){
+ if(!form||!S.db)return;const{coll,o}=form,sch=F[coll],err=$('#ferr');const data=o?JSON.parse(JSON.stringify(o)):{};delete data.id;
+ for(const f of sch.fields){
+  if(f.t==='multi'||f.t==='people'){data[f.k]=[...document.querySelectorAll(`#modal [data-multi="${f.k}"] .chip.on`)].map(b=>b.dataset.pick);continue}
+  if(f.t==='files')continue;
+  const el=document.querySelector(`#modal [data-f="${f.k}"]`);if(!el)continue;let v=el.value.trim();
+  if(f.req&&!v){err.textContent=f.l+' is required.';el.focus();return}
+  data[f.k]=f.t==='number'?(v===''?null:Number(v)):v;
+ }
+ const btn=document.querySelector('#modal [data-act="saveForm"]');btn.disabled=true;btn.textContent='Saving…';
+ try{
+  if(sch.fields.some(f=>f.t==='files')){
+   const pend=form.files.filter(f=>f.pending);
+   for(let i=0;i<pend.length;i++){const pf=pend[i];err.textContent=`Uploading ${i+1} of ${pend.length}: ${pf.name}\u2026`;
+    try{const meta=await uploadOne(pf.file,coll);const k=form.files.indexOf(pf);if(k>-1)form.files[k]=meta;renderFZ()}
+    catch(e){btn.disabled=false;btn.textContent=o?'Save changes':'Create';err.textContent=`Couldn\u2019t upload ${pf.name}. Remove it or try again.`;return}}
+   err.textContent='';data.files=form.files.filter(f=>f.id).map(({id,name,size,type,at,by})=>({id,name,size:size??null,type:type||kindOf(name),at:at||null,by:by||null}));delete data.fileId;delete data.fileName;
+  }
+  if(coll==='equipment'&&!data.tag)data.tag=nextTag(data.category||'GEN');
+  const now=Date.now();if(!o){data.createdAt=now;data.createdBy=S.me||null}data.updatedAt=now;data.updatedBy=S.me||null;
+  const ref=o?S.db.collection(coll).doc(o.id):S.db.collection(coll).doc();
+  await ref.set(data);closeModal();if(!o)openDrawer(coll,ref.id);
+ }catch(e){btn.disabled=false;btn.textContent=o?'Save changes':'Create';err.textContent=e?.userMsg?e.userMsg:e?.code==='quota_exceeded'?'The lab database is full: remove old items first.':e?.code==='invalid_argument'?'You don’t have permission to change lab records.':'Couldn’t save. Try again.'}
+}
+
+/* ---------- render ---------- */
+function openDrawer(c,id){S.drawer={c,id};S.qaMsg='';renderDrawer();$('#drawer').classList.add('show');$('#dscrim').classList.add('show')}
+function closeDrawer(){S.drawer=null;$('#drawer').classList.remove('show');$('#dscrim').classList.remove('show')}
+function renderDrawer(){
+ if(!S.drawer)return;const o=byId(S.drawer.c,S.drawer.id);const el=$('#drawer');
+ const keep={};el.querySelectorAll('[data-keep]').forEach(x=>keep[x.id]=x.value);
+ el.innerHTML=o?DR[S.drawer.c](o):`<div class="dh"><h2>Not found</h2><button class="btn sm ghost x" data-act="closeDrawer">${IC.x}</button></div><div class="db"><p class="muted">This item was removed.</p></div>`;
+ for(const k in keep){const x=document.getElementById(k);if(x)x.value=keep[k]}
+}
+function renderNav(){
+ const counts={equipment:S.equipment.length,notebook:S.entries.length,projects:S.projects.length,data:S.datasets.length,references:S.refs.length,files:allFiles().length};
+ $('#nav').innerHTML=VIEWS.map(([k,l])=>`<button class="ni ${S.view===k&&!S.q?'on':''}" data-act="nav" data-v="${k}">${IC[k]}${l}${counts[k]!=null&&counts[k]?`<span class="ct">${counts[k]}</span>`:''}</button>`).join('')+`<button class="ni mob ${S.view==='settings'&&!S.q?'on':''}" data-act="nav" data-v="settings">${IC.settings}Settings</button>`;
+ const me=S.me?nm(S.me):'';
+ $('#foot').innerHTML=`${S.installEvt?`<button class="ni" data-act="install">${IC.down}Install as app</button>`:''}<button class="ni ${S.view==='settings'&&!S.q?'on':''}" data-act="nav" data-v="settings">${IC.settings}Settings</button>${S.me?`<div class="who"><span class="av">${esc(initials(names[S.me]||'You'))}</span>${esc(names[S.me]||'Signed in')}${S.canWrite?'':' · view only'}</div>`:''}`;
+}
+function render(){
+ renderNav();
+ const v=S.q?vSearch():({today:vToday,equipment:vEquipment,notebook:vNotebook,projects:vProjects,data:vData,references:vRefs,files:vFiles,settings:vSettings}[S.view]||vToday)();
+ const vEl=$('#view');const keepFocus=document.activeElement&&vEl.contains(document.activeElement)?document.activeElement.id:null;
+ vEl.innerHTML=v;if(keepFocus){const k=document.getElementById(keepFocus);if(k){k.focus();if(k.setSelectionRange&&typeof k.value==='string')try{k.setSelectionRange(k.value.length,k.value.length)}catch(e){}}}
+ renderDrawer();fetchNames();
+}
+function go(v){S.view=v;S.q='';$('#q').value='';if(v!=='settings')S.cfgDraft=null;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();window.scrollTo(0,0)}
+const fromHash=()=>{const h=location.hash.slice(1);if(VALID.includes(h)){S.view=h;render()}};
+window.addEventListener('hashchange',fromHash);
+{const h=location.hash.slice(1);if(VALID.includes(h))S.view=h}
+
+/* ---------- events ---------- */
+const banner=t=>{const b=$('#banner');b.textContent=t||'';b.classList.toggle('show',!!t)};
+async function write(fn){try{await fn()}catch(e){banner(e?.userMsg?e.userMsg:e?.code==='invalid_argument'?'You have view-only access, so changes aren’t saved.':'Couldn’t save that change. Try again.');setTimeout(()=>banner(''),5000)}}
+document.addEventListener('click',async ev=>{
+ const pk=ev.target.closest('[data-pick]');if(pk&&pk.closest('#modal')){pk.classList.toggle('on');return}
+ const fpl=ev.target.closest('a[data-fp]');if(fpl){ev.preventDefault();openFile(fpl.dataset.fp);return}
+ if(ev.target.closest('a[href]'))return;
+ const t=ev.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,c=t.dataset.c,id=t.dataset.id;
+ if(a==='saveForm'||a==='closeModal')ev.preventDefault();
+ switch(a){
+  case'nav':closeDrawer();go(t.dataset.v);break;
+  case'open':openDrawer(c,id);break;
+  case'closeDrawer':closeDrawer();break;
+  case'closeModal':closeModal();break;
+  case'new':{let p=null;try{p=t.dataset.preset?JSON.parse(t.dataset.preset):null}catch(e){}openForm(c,null,p);break}
+  case'edit':openForm(c,byId(c,id));break;
+  case'saveForm':saveForm();break;
+  case'del':if(t.dataset.arm){write(()=>S.db.collection(c).doc(id).delete());closeDrawer()}else{t.dataset.arm=1;t.textContent='Click again to delete for good';t.classList.add('pri');setTimeout(()=>{if(t.isConnected){delete t.dataset.arm;t.textContent='Delete';t.classList.remove('pri')}},4000)}break;
+  case'f':S[t.dataset.k]=t.dataset.v;render();break;
+  case'layout':prefs.eqLayout=t.dataset.v;savePrefs();render();break;
+  case'theme':prefs.theme=t.dataset.v;savePrefs();applyTheme();render();break;
+  case'accent':prefs.accent=t.dataset.v;savePrefs();applyTheme();render();break;
+  case'pref':prefs[t.dataset.k]=t.dataset.v;savePrefs();applyTheme();render();break;
+  case'addLog':{const tx=$('#logText').value.trim();if(!tx){$('#logText').focus();return}const ty=$('#logType').value;
+   await write(()=>S.db.collection('logs').doc().set({equipmentId:id,type:ty,text:tx,by:S.me||null,at:Date.now()}));$('#logText')&&($('#logText').value='');renderDrawer();break}
+  case'sign':write(()=>S.db.collection('entries').doc(id).update({signed:{by:S.me||null,at:Date.now()}}));break;
+  case'unlock':write(()=>S.db.collection('entries').doc(id).update({signed:null}));break;
+  case'dup':{const e=byId('entries',id);if(!e)return;const p={};['project','equipment','goal','setup','procedure'].forEach(k=>{if(e[k])p[k]=e[k]});p.date=today();p.title=(e.title||'Entry')+' (continued)';openForm('entries',null,p);break}
+  case'addCat':S.cfgDraft.categories.push({code:'',name:''});render();break;
+  case'delCat':S.cfgDraft.categories.splice(+t.dataset.i,1);render();break;
+  case'addLoc':S.cfgDraft.locations.push('');render();break;
+  case'delLoc':S.cfgDraft.locations.splice(+t.dataset.i,1);render();break;
+  case'saveCfg':{const d=S.cfgDraft;d.categories=d.categories.map(x=>({code:(x.code||'').trim().toUpperCase(),name:(x.name||'').trim()})).filter(x=>x.code&&x.name);d.locations=d.locations.map(x=>x.trim()).filter(Boolean);d.prefix=(d.prefix||'QTPI').trim().toUpperCase();
+   await write(()=>S.db.doc('config/lab').set(d));const m=$('#cfgMsg');if(m)m.textContent='Saved';break}
+  case'rmFile':if(form){form.files.splice(+t.dataset.i,1);renderFZ()}break;
+  case'install':if(S.installEvt){S.installEvt.prompt();try{await S.installEvt.userChoice}catch(e){}S.installEvt=null;render()}break;
+  case'signOut':await sb.auth.signOut();location.reload();break;
+  case'saveName':{const v=$('#myName').value.trim();const{error}=await sb.rpc('set_my_name',{new_name:v});if(error)banner('Couldn\u2019t save your name.');else{await loadMembers();render()}break}
+  case'invite':{const em=($('#invEmail').value||'').trim().toLowerCase(),role=$('#invRole').value,m=$('#invMsg');
+   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){m.textContent='Enter a valid email.';return}
+   const{error}=await sb.from('invites').upsert({email:em,role,invited_by:S.me});if(error){m.textContent='Couldn\u2019t invite: '+error.message;return}
+   await loadInvites();render();const m2=$('#invMsg');if(m2){m2.className='fmsg ok';m2.textContent=em+' can now create an account.'}break}
+  case'uninvite':{if(!t.dataset.arm){t.dataset.arm=1;t.style.color='#f0603f';t.setAttribute('aria-label','Click again to cancel invite');setTimeout(()=>{if(t.isConnected){delete t.dataset.arm;t.style.color=''}},4000);return}
+   const{error}=await sb.from('invites').delete().eq('email',t.dataset.v);if(error)banner('Couldn\u2019t cancel the invite.');await loadInvites();render();break}
+  case'removeMember':{if(!t.dataset.arm){t.dataset.arm=1;t.style.color='#f0603f';t.setAttribute('aria-label','Click again to remove access');setTimeout(()=>{if(t.isConnected){delete t.dataset.arm;t.style.color=''}},4000);return}
+   const mm=S.members.find(x=>x.user_id===t.dataset.id);
+   const{error}=await sb.from('members').delete().eq('user_id',t.dataset.id);if(error){banner('Couldn\u2019t remove that person.');break}
+   if(mm)await sb.from('invites').delete().eq('email',mm.email);await loadMembers();await loadInvites();render();break}
+  case'authMode':setAuthMode(t.dataset.v);break;
+ }
+});
+document.addEventListener('input',ev=>{
+ const t=ev.target;
+ if(t.id==='q'){S.q=t.value.trim();if(S.q)closeDrawer();render();return}
+ if(t.id==='fq'){S.fq=t.value;render();return}
+ if(t.matches('[data-filter]')){const q=t.value.toLowerCase();t.parentElement.querySelectorAll('.chip').forEach(c=>c.style.display=c.textContent.toLowerCase().includes(q)?'':'none');return}
+ if(S.cfgDraft){if(t.dataset.cfg)S.cfgDraft.prefix=t.value;if(t.dataset.cat!=null)S.cfgDraft.categories[+t.dataset.cat][t.dataset.k]=t.value;if(t.dataset.loc!=null)S.cfgDraft.locations[+t.dataset.loc]=t.value}
+});
+document.addEventListener('change',ev=>{const t=ev.target,k=t.dataset.chg;
+ if(t.id==='fzIn'){addFormFiles([...t.files]);t.value='';return}
+ if(t.matches('[data-quick]')){const fl=[...t.files];t.value='';quickAttach(t.dataset.c,t.dataset.id,fl);return}
+ if(!k)return;
+ if(k==='memberRole'){(async()=>{const{data,error}=await sb.from('members').update({role:t.value}).eq('user_id',t.dataset.id).select('user_id');if(error||!data?.length)banner('Couldn\u2019t change that role.');await loadMembers();render()})();return}
+ if(k==='eqStatusSet'){const e=byId('equipment',t.dataset.id);const v=t.value;if(!e||(e.status||'working')===v)return;
+  write(async()=>{await S.db.collection('equipment').doc(e.id).update({status:v,updatedAt:Date.now(),updatedBy:S.me||null});await S.db.collection('logs').doc().set({equipmentId:e.id,type:'note',text:'Status changed to '+STATUS[v].l,by:S.me||null,at:Date.now()})});return}
+ S[k]=t.value;render()});
+document.addEventListener('keydown',ev=>{
+ if(ev.key==='Escape'){if($('#modal').classList.contains('show'))closeModal();else if(S.drawer)closeDrawer();else if(S.q){$('#q').value='';S.q='';render()}}
+ if(ev.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)){ev.preventDefault();$('#q').focus()}
+});
+const hasFiles=ev=>[...(ev.dataTransfer?.types||[])].includes('Files');
+document.addEventListener('dragover',ev=>{if(!hasFiles(ev))return;ev.preventDefault();const z=ev.target.closest('[data-drop]');document.querySelectorAll('.drop.over').forEach(d=>{if(d!==z)d.classList.remove('over')});if(z){z.classList.add('over');ev.dataTransfer.dropEffect='copy'}else ev.dataTransfer.dropEffect='none'});
+document.addEventListener('dragleave',ev=>{const z=ev.target.closest('[data-drop]');if(z&&!z.contains(ev.relatedTarget))z.classList.remove('over')});
+document.addEventListener('drop',ev=>{if(!hasFiles(ev))return;ev.preventDefault();const z=ev.target.closest('[data-drop]');document.querySelectorAll('.drop.over').forEach(d=>d.classList.remove('over'));if(!z)return;const fl=[...ev.dataTransfer.files];if(!fl.length)return;
+ if(z.dataset.drop==='form')addFormFiles(fl);else quickAttach(z.dataset.c,z.dataset.id,fl)});
+document.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='authForm')doAuth();else saveForm()});
+
+/* ---------- data layer (Supabase) ---------- */
+const DATA_TABLES=['equipment','logs','projects','entries','datasets','refs','config'];
+function friendlyErr(e){const m=String(e?.message||e||'');const x=new Error(m);
+ x.code=/QTPI_LOCKED/.test(m)?'locked':(/row-level security|permission denied|42501/i.test(m)||e?.code==='42501')?'invalid_argument':'unavailable';
+ x.userMsg=/QTPI_LOCKED/.test(m)?'This notebook entry is signed and locked. Ask a lab editor to unlock it.':null;return x}
+function applyLocal(c,id,data){if(c==='config'){if(id==='lab')S.cfg=data?Object.assign({},DEFAULT_CFG,data):null;return}
+ if(!S[c])return;const i=S[c].findIndex(x=>x.id===id);if(data==null){if(i>-1)S[c].splice(i,1);return}
+ const o=Object.assign({id},data);if(i>-1)S[c][i]=o;else S[c].unshift(o)}
+function mkDb(){
+ const ref=(c,id)=>({id,
+  async set(data){const{data:rows,error}=await sb.from(c).upsert({id,data}).select('id,data');if(error)throw friendlyErr(error);if(!rows?.length)throw friendlyErr({code:'42501'});applyLocal(c,id,rows[0].data);sched()},
+  async update(patch){const{data:row,error:e1}=await sb.from(c).select('data').eq('id',id).maybeSingle();if(e1)throw friendlyErr(e1);if(!row)throw Object.assign(new Error('missing'),{code:'invalid_argument'});
+   const next=Object.assign({},row.data,patch);const{data:rows,error}=await sb.from(c).update({data:next}).eq('id',id).select('id,data');if(error)throw friendlyErr(error);if(!rows?.length)throw friendlyErr({code:'42501'});applyLocal(c,id,rows[0].data);sched()},
+  async delete(){const{data:rows,error}=await sb.from(c).delete().eq('id',id).select('id');if(error)throw friendlyErr(error);if(!rows?.length)throw friendlyErr({code:'42501'});applyLocal(c,id,null);sched()}});
+ const newId=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+ return{collection:c=>({doc:id=>ref(c,id||newId())}),doc:p=>{const[c,id]=p.split('/');return ref(c,id)}};
+}
+let raf=0;function sched(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
+async function loadMembers(){const{data,error}=await sb.from('members').select('user_id,email,name,role').order('name');if(error)throw error;
+ S.members=data||[];for(const m of S.members)names[m.user_id]=m.name||m.email;
+ const me=S.members.find(m=>m.user_id===S.me);S.role=me?me.role:null;S.canWrite=S.role==='editor'||S.role==='contributor';S.isAdmin=S.role==='editor';S.assets=S.canWrite?{}:null}
+async function loadInvites(){if(!S.isAdmin){S.invites=[];return}const{data}=await sb.from('invites').select('*').order('invited_at',{ascending:false});S.invites=data||[]}
+async function loadAll(){
+ await Promise.all(COLLS.map(async c=>{let q=sb.from(c).select('id,data,created_at');q=q.order('created_at',{ascending:false});if(c==='logs')q=q.limit(800);
+  const{data,error}=await q;if(error)throw error;S[c]=(data||[]).map(r=>Object.assign({id:r.id},r.data))}));
+ const{data:cf}=await sb.from('config').select('data').eq('id','lab').maybeSingle();S.cfg=cf?Object.assign({},DEFAULT_CFG,cf.data):null;
+}
+let channel=null;
+function subscribe(){
+ if(channel)return;
+ channel=sb.channel('qtpi-lab');
+ for(const t of [...DATA_TABLES,'members'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},p=>{
+  if(t==='members'){loadMembers().then(loadInvites).then(sched).catch(()=>{});return}
+  if(p.eventType==='DELETE'){applyLocal(t,p.old?.id,null)}else if(p.new){applyLocal(t,p.new.id,p.new.data)}sched()});
+ channel.subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){S.live=false}else if(st==='SUBSCRIBED'){S.live=true}});
+ // catch up after the computer wakes or the window regains focus
+ let last=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-last>60000){last=Date.now();loadAll().then(loadMembers).then(sched).catch(()=>{})}});
+}
+
+/* ---------- sign-in ---------- */
+let authMode='signin';
+function setAuthMode(m){authMode=m;const show=(id,v)=>{const el=document.getElementById(id);if(el)el.hidden=!v};
+ show('aNameRow',m==='signup');show('aEmailRow',m!=='reset');show('aPassRow',m!=='forgot');
+ $('#aTitle').textContent={signin:'QTPI Lab Hub',signup:'Create your account',forgot:'Reset password',reset:'Choose a new password'}[m];
+ $('#aSub').textContent={signin:'Sign in with your lab email.',signup:'Use the email a lab editor invited.',forgot:'We’ll email you a reset link.',reset:'Enter a new password for your account.'}[m];
+ $('#aBtn').textContent={signin:'Sign in',signup:'Create account',forgot:'Send reset link',reset:'Save password'}[m];
+ $('#aPass').autocomplete=m==='signin'?'current-password':'new-password';
+ $('#aSwap').textContent=m==='signin'?'First time here? Create your account':'Back to sign in';$('#aSwap').dataset.v=m==='signin'?'signup':'signin';
+ $('#aForgot').hidden=m!=='signin';const msg=$('#aMsg');msg.textContent='';msg.className='fmsg';
+ setTimeout(()=>($(m==='signup'?'#aName':m==='reset'?'#aPass':'#aEmail'))?.focus(),20)}
+function showAuth(m){$('#auth').hidden=false;document.querySelector('.app').style.display='none';setAuthMode(m||'signin')}
+function hideAuth(){$('#auth').hidden=true;document.querySelector('.app').style.display=''}
+async function doAuth(){
+ const email=$('#aEmail').value.trim().toLowerCase(),pass=$('#aPass').value,name=$('#aName').value.trim(),msg=$('#aMsg'),btn=$('#aBtn');
+ const say=(t,ok)=>{msg.textContent=t;msg.className='fmsg'+(ok?' ok':'')};
+ if(authMode!=='reset'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return say('Enter your email address.');
+ if(authMode!=='forgot'&&pass.length<8)return say('Passwords need at least 8 characters.');
+ if(authMode==='signup'&&!name)return say('Add your name so the lab knows who wrote what.');
+ btn.disabled=true;const label=btn.textContent;btn.textContent='One moment…';
+ try{
+  const here=location.origin+location.pathname;
+  if(authMode==='signin'){const{error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error}
+  else if(authMode==='signup'){const{data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name},emailRedirectTo:here}});if(error)throw error;
+   if(!data.session){say('Account created. Check your email for a confirmation link, then sign in.',true);setAuthMode('signin');$('#aEmail').value=email;say('Account created. Check your email for a confirmation link, then sign in.',true)}}
+  else if(authMode==='forgot'){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:here});if(error)throw error;say('If that email has an account, a reset link is on its way.',true)}
+  else if(authMode==='reset'){const{error}=await sb.auth.updateUser({password:pass});if(error)throw error;say('Password saved.',true);recovering=false;history.replaceState(null,'',location.pathname+'#today');const{data:{session}}=await sb.auth.getSession();if(session)startSession(session);else setAuthMode('signin')}
+ }catch(e){const m=String(e?.message||'');
+  say(/Database error saving new user|QTPI_NOT_INVITED/i.test(m)?'That email hasn’t been invited yet. Ask a lab editor to invite it in Settings → People.'
+   :/Invalid login credentials/i.test(m)?'Email or password is wrong.'
+   :/Email not confirmed/i.test(m)?'Confirm your email first: check your inbox for the link.'
+   :/already registered|already exists/i.test(m)?'That email already has an account. Sign in instead.'
+   :/rate limit|too many/i.test(m)?'Too many attempts. Wait a few minutes and try again.'
+   :m||'Something went wrong. Try again.')}
+ finally{btn.disabled=false;if(btn.textContent==='One moment…')btn.textContent=label}
+}
+
+/* ---------- session ---------- */
+let started=false,recovering=/type=recovery/.test(location.hash);
+async function startSession(session){
+ if(started&&S.me===session.user.id)return;started=true;S.me=session.user.id;hideAuth();
+ S.db=mkDb();render();
+ const timer=setTimeout(()=>banner('The lab database is slow to answer. Records will appear once it connects.'),10000);
+ try{await loadMembers();
+  if(!S.role){clearTimeout(timer);banner('Your account isn’t active in the lab right now. Ask a lab editor to add you back.');S.canWrite=false;render();return}
+  await Promise.all([loadAll(),loadInvites()]);clearTimeout(timer);banner('');subscribe();render()}
+ catch(e){clearTimeout(timer);banner('Couldn’t load lab records. Check your connection and reload.');render()}
+}
+
+/* ---------- install as app ---------- */
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.installEvt=e;renderNav();if(S.view==='settings')render()});
+window.addEventListener('appinstalled',()=>{S.installEvt=null;render()});
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+/* ---------- boot ---------- */
+(()=>{
+ const C=window.QTPI_CONFIG||{};
+ if(!window.supabase||!C.url||!C.anonKey||/PASTE/.test(C.anonKey)){showAuth('signin');$('#aMsg').textContent='This copy of the app isn’t connected to the lab database yet (config.js is missing its keys).';$('#aBtn').disabled=true;return}
+ sb=window.supabase.createClient(C.url,C.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ sb.auth.onAuthStateChange((ev,session)=>{
+  if(ev==='PASSWORD_RECOVERY'){recovering=true;showAuth('reset');return}
+  if(recovering)return;
+  if(ev==='SIGNED_OUT'){started=false;S.me=null;showAuth('signin');return}
+  if(session)setTimeout(()=>startSession(session),0);
+  else if(ev==='INITIAL_SESSION')showAuth('signin');
+ });
+})();
+}
+</script>
+</body>
+</html>
